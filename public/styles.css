@@ -108,6 +108,7 @@ code { background: var(--surface-2); padding: 0.15rem 0.35rem; border-radius: 4p
 }
 .brand-inline { display: flex; align-items: center; gap: 0.65rem; }
 .tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.auth-tabs { margin-bottom: 1rem; }
 .tab {
   background: transparent;
   border: 1px solid transparent;

@@ -41,6 +41,44 @@ async function init() {
   }
 }
 
+$('mode-signin').addEventListener('click', () => {
+  $('mode-signin').classList.add('active');
+  $('mode-register').classList.remove('active');
+  $('login-form').classList.remove('hidden');
+  $('register-form').classList.add('hidden');
+});
+
+$('mode-register').addEventListener('click', () => {
+  $('mode-register').classList.add('active');
+  $('mode-signin').classList.remove('active');
+  $('register-form').classList.remove('hidden');
+  $('login-form').classList.add('hidden');
+});
+
+$('register-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('register-error').classList.add('hidden');
+  try {
+    const data = await api('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        orgName: $('reg-org').value,
+        name: $('reg-name').value,
+        email: $('reg-email').value,
+        password: $('reg-password').value,
+      }),
+    });
+    csrfToken = data.csrfToken;
+    showApp(data.user, data.org);
+    const banner = $('new-key-banner');
+    banner.textContent = `Welcome! Save your initial Gateway API key (shown once): ${data.initialApiKey}`;
+    banner.classList.remove('hidden');
+  } catch (err) {
+    $('register-error').textContent = err.message;
+    $('register-error').classList.remove('hidden');
+  }
+});
+
 $('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('login-error').classList.add('hidden');

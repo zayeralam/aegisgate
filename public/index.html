@@ -16,6 +16,10 @@
           <p class="muted">Enterprise AI Agent Firewall &amp; Cryptographic Audit Gateway</p>
         </div>
       </div>
+      <div class="tabs auth-tabs">
+        <button type="button" id="mode-signin" class="tab active">Sign In</button>
+        <button type="button" id="mode-register" class="tab">Create Organization</button>
+      </div>
       <form id="login-form" class="stack">
         <label>
           <span>Work Email</span>
@@ -27,6 +31,26 @@
         </label>
         <div id="login-error" class="alert hidden"></div>
         <button type="submit" class="btn primary">Sign In to Security Console</button>
+      </form>
+      <form id="register-form" class="stack hidden">
+        <label>
+          <span>Organization Name</span>
+          <input type="text" id="reg-org" placeholder="Acme AI Corp" required />
+        </label>
+        <label>
+          <span>Your Name</span>
+          <input type="text" id="reg-name" placeholder="Jane Doe" required />
+        </label>
+        <label>
+          <span>Work Email</span>
+          <input type="email" id="reg-email" placeholder="jane@acme.ai" required autocomplete="email" />
+        </label>
+        <label>
+          <span>Password (min 10 chars)</span>
+          <input type="password" id="reg-password" minlength="10" placeholder="Strong password" required autocomplete="new-password" />
+        </label>
+        <div id="register-error" class="alert hidden"></div>
+        <button type="submit" class="btn primary">Create Organization &amp; API Key</button>
       </form>
       <p class="hint">Local bootstrap admin: <code>admin@aegisgate.local</code> / <code>AegisAdmin!2026</code></p>
     </div>

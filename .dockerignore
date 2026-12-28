@@ -1,0 +1,9 @@
+.git
+data
+node_modules
+rust-scanner/target
+**/__pycache__
+*.db
+*.db-wal
+*.db-shm
+.env
