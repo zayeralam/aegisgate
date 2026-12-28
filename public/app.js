@@ -1,6 +1,15 @@
 let csrfToken = '';
+let toastTimer = null;
 
 const $ = (id) => document.getElementById(id);
+
+function showToast(message) {
+  const el = $('toast');
+  el.textContent = message;
+  el.classList.remove('hidden');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+}
 
 async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
@@ -21,8 +30,8 @@ async function api(path, options = {}) {
 function showApp(user, org) {
   $('login-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
-  $('user-label').textContent = `${user.name} (${user.role})`;
-  if (org) $('org-badge').textContent = org.name;
+  $('user-label').textContent = `${user.name} · ${user.role}`;
+  if (org) $('org-badge').textContent = `${org.name} (${org.plan})`;
   loadOverview();
 }
 
@@ -71,8 +80,9 @@ $('register-form').addEventListener('submit', async (e) => {
     csrfToken = data.csrfToken;
     showApp(data.user, data.org);
     const banner = $('new-key-banner');
-    banner.textContent = `Welcome! Save your initial Gateway API key (shown once): ${data.initialApiKey}`;
+    banner.textContent = `Initial Gateway API Key (save once): ${data.initialApiKey}`;
     banner.classList.remove('hidden');
+    showToast('Organization created');
   } catch (err) {
     $('register-error').textContent = err.message;
     $('register-error').classList.remove('hidden');
@@ -108,12 +118,12 @@ $('logout-btn').addEventListener('click', async () => {
   }
 });
 
-document.querySelectorAll('#nav-tabs .tab').forEach((btn) => {
+document.querySelectorAll('#nav-tabs .nav-item').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('#nav-tabs .tab').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('#nav-tabs .nav-item').forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     const tab = btn.dataset.tab;
-    document.querySelectorAll('main .panel').forEach((p) => p.classList.add('hidden'));
+    document.querySelectorAll('main .view-section').forEach((p) => p.classList.add('hidden'));
     $(`tab-${tab}`).classList.remove('hidden');
 
     if (tab === 'overview') loadOverview();
@@ -129,14 +139,17 @@ async function loadOverview() {
   $('kpi-inspections').textContent = String(data.stats.totalInspections);
   $('kpi-blocked').textContent = String(data.stats.blockedCount);
   $('kpi-redacted').textContent = String(data.stats.redactedCount);
-  $('kpi-risk').textContent = String(data.stats.avgRiskScore);
-  $('kpi-tokens').textContent = String(data.stats.tokensToday);
+  $('kpi-risk').textContent = `${data.stats.avgRiskScore}/100`;
+  $('kpi-tokens').textContent = data.stats.tokensToday.toLocaleString();
   $('kpi-chain').textContent = data.chainIntegrity.valid
     ? `VERIFIED (${data.chainIntegrity.totalEntries})`
     : `TAMPERED @ #${data.chainIntegrity.brokenAtSeq}`;
 }
 
-$('refresh-overview').addEventListener('click', loadOverview);
+$('refresh-overview').addEventListener('click', async () => {
+  await loadOverview();
+  showToast('Telemetry refreshed');
+});
 
 const PRESETS = {
   pii: {
@@ -167,14 +180,17 @@ document.querySelectorAll('.preset-btn').forEach((btn) => {
 
 $('pg-run').addEventListener('click', async () => {
   const prompt = $('pg-prompt').value.trim();
-  if (!prompt) return;
+  if (!prompt) {
+    showToast('Enter a prompt to inspect');
+    return;
+  }
   let toolCalls;
   const rawTools = $('pg-tools').value.trim();
   if (rawTools) {
     try {
       toolCalls = JSON.parse(rawTools);
     } catch {
-      $('pg-output').textContent = 'Invalid JSON in Agent Tool Calls field.';
+      $('pg-output').textContent = 'Invalid JSON in Agent tool calls field.';
       return;
     }
   }
@@ -188,8 +204,28 @@ $('pg-run').addEventListener('click', async () => {
   });
   const badge = $('pg-decision-badge');
   badge.textContent = result.decision.toUpperCase();
-  badge.className = `pill ${result.decision}`;
-  $('pg-meta').textContent = `Risk Score: ${result.riskScore}/100 | Audit Hash: ${result.auditHash.slice(0, 16)}...`;
+  badge.className = `badge ${result.decision}`;
+  $('pg-meta').textContent = `Risk Score: ${result.riskScore}/100 · Audit Hash: ${result.auditHash.slice(0, 16)}...`;
+
+  const findingsEl = $('pg-findings');
+  findingsEl.textContent = '';
+  const tags = [
+    ...result.dlpFindings.map((f) => `DLP:${f.type} (${f.count})`),
+    ...result.injectionSignals.map((s) => `INJ:${s.id}`),
+    ...result.toolViolations.map((v) => `TOOL:${v.rule}`),
+  ];
+  if (tags.length > 0) {
+    for (const t of tags) {
+      const span = document.createElement('span');
+      span.className = 'finding-tag';
+      span.textContent = t;
+      findingsEl.appendChild(span);
+    }
+    findingsEl.classList.remove('hidden');
+  } else {
+    findingsEl.classList.add('hidden');
+  }
+
   $('pg-output').textContent = JSON.stringify(result, null, 2);
 });
 
@@ -218,7 +254,8 @@ $('policy-form').addEventListener('submit', async (e) => {
         upstream_url: $('pol-upstream').value.trim() || null,
       }),
     });
-    $('policy-status').textContent = 'Policy saved and recorded in cryptographic audit chain.';
+    $('policy-status').textContent = 'Saved and recorded in SHA-256 audit chain.';
+    showToast('Security policy updated');
   } catch (err) {
     $('policy-status').textContent = `Error: ${err.message}`;
   }
@@ -231,24 +268,26 @@ async function loadKeys() {
   for (const k of keys) {
     const tr = document.createElement('tr');
     const cells = [
-      k.name,
-      `${k.key_prefix}...`,
-      String(k.rpm_limit),
-      String(k.daily_token_limit),
-      k.revoked_at ? 'Revoked' : 'Active',
+      { text: k.name, cls: '' },
+      { text: `${k.key_prefix}...`, cls: 'mono' },
+      { text: String(k.rpm_limit), cls: '' },
+      { text: k.daily_token_limit.toLocaleString(), cls: '' },
+      { text: k.revoked_at ? 'Revoked' : 'Active', cls: '' },
     ];
     for (const c of cells) {
       const td = document.createElement('td');
-      td.textContent = c;
+      if (c.cls) td.className = c.cls;
+      td.textContent = c.text;
       tr.appendChild(td);
     }
     const actionTd = document.createElement('td');
     if (!k.revoked_at) {
       const btn = document.createElement('button');
-      btn.className = 'btn danger sm';
+      btn.className = 'btn btn-danger btn-sm';
       btn.textContent = 'Revoke';
       btn.addEventListener('click', async () => {
         await api(`/api/keys/${encodeURIComponent(k.id)}`, { method: 'DELETE' });
+        showToast(`Revoked key "${k.name}"`);
         loadKeys();
       });
       actionTd.appendChild(btn);
@@ -272,6 +311,7 @@ $('key-form').addEventListener('submit', async (e) => {
   banner.textContent = `Save this API key now (shown once): ${data.plaintextKey}`;
   banner.classList.remove('hidden');
   $('key-name').value = '';
+  showToast('API key created');
   loadKeys();
 });
 
@@ -282,17 +322,20 @@ async function loadAudit() {
   for (const row of logs) {
     const tr = document.createElement('tr');
     const seqTd = document.createElement('td');
+    seqTd.className = 'mono';
     seqTd.textContent = `#${row.seq}`;
     const evTd = document.createElement('td');
+    evTd.className = 'mono';
     evTd.textContent = row.event_type;
     const decTd = document.createElement('td');
-    const pill = document.createElement('span');
-    pill.className = `pill ${row.decision}`;
-    pill.textContent = row.decision.toUpperCase();
-    decTd.appendChild(pill);
+    const badge = document.createElement('span');
+    badge.className = `badge ${row.decision}`;
+    badge.textContent = row.decision.toUpperCase();
+    decTd.appendChild(badge);
     const riskTd = document.createElement('td');
     riskTd.textContent = String(row.risk_score);
     const hashTd = document.createElement('td');
+    hashTd.className = 'mono';
     hashTd.textContent = `${row.entry_hash.slice(0, 18)}...`;
     const tsTd = document.createElement('td');
     tsTd.textContent = new Date(row.created_at).toLocaleString();
@@ -304,11 +347,12 @@ async function loadAudit() {
 $('verify-chain-btn').addEventListener('click', async () => {
   const res = await api('/api/audit/verify', { method: 'POST' });
   const banner = $('chain-verify-banner');
-  banner.className = res.valid ? 'alert ok' : 'alert';
+  banner.className = res.valid ? 'notice ok' : 'notice error';
   banner.textContent = res.valid
     ? `SHA-256 Audit Chain VERIFIED across ${res.totalEntries} entries. Head hash: ${res.headHash.slice(0, 24)}...`
     : `TAMPERING DETECTED at seq #${res.brokenAtSeq}: ${res.reason}`;
   banner.classList.remove('hidden');
+  showToast(res.valid ? 'Hash chain verified' : 'Tampering detected!');
   loadAudit();
 });
 
@@ -319,26 +363,40 @@ async function loadBilling() {
   grid.textContent = '';
 
   for (const plan of data.plans) {
+    const isCurrent = plan.id === data.org.plan;
     const card = document.createElement('div');
-    card.className = 'card stack';
+    card.className = isCurrent ? 'plan-card active-plan' : 'plan-card';
+
+    const top = document.createElement('div');
     const title = document.createElement('h3');
-    title.style.margin = '0';
-    title.textContent = `${plan.name} — $${plan.priceMonthlyUsd}/mo`;
+    title.className = 'plan-title';
+    title.textContent = plan.name;
+    const price = document.createElement('div');
+    price.className = 'plan-price';
+    price.textContent = `$${plan.priceMonthlyUsd}`;
+    const per = document.createElement('span');
+    per.textContent = ' / month';
+    price.appendChild(per);
+
     const list = document.createElement('ul');
-    list.style.margin = '0';
-    list.style.paddingLeft = '1.2rem';
+    list.className = 'plan-features';
     for (const f of plan.features) {
       const li = document.createElement('li');
-      li.className = 'muted';
       li.textContent = f;
       list.appendChild(li);
     }
-    card.append(title, list);
+    top.append(title, price, list);
+    card.appendChild(top);
 
-    if (plan.id !== 'starter' && plan.id !== data.org.plan) {
+    if (isCurrent) {
+      const badge = document.createElement('span');
+      badge.className = 'badge allow';
+      badge.textContent = 'ACTIVE PLAN';
+      card.appendChild(badge);
+    } else if (plan.id !== 'starter') {
       const btn = document.createElement('button');
-      btn.className = 'btn primary sm';
-      btn.textContent = `Upgrade to ${plan.name} via Stripe`;
+      btn.className = 'btn btn-primary btn-block';
+      btn.textContent = `Upgrade to ${plan.name}`;
       btn.addEventListener('click', async () => {
         const banner = $('billing-banner');
         banner.classList.add('hidden');
@@ -349,7 +407,7 @@ async function loadBilling() {
           });
           window.location.href = res.checkoutUrl;
         } catch (err) {
-          banner.className = 'alert';
+          banner.className = 'notice error';
           banner.textContent = err.message;
           banner.classList.remove('hidden');
         }

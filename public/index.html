@@ -3,214 +3,288 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AegisGate — Enterprise AI Agent Firewall &amp; Audit Gateway</title>
+  <title>AegisGate — AI Agent Security &amp; Audit Console</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div id="login-view" class="login-shell">
-    <div class="login-card">
-      <div class="brand-row">
-        <span class="brand-shield">AG</span>
+  <!-- AUTHENTICATION SHELL -->
+  <div id="login-view" class="auth-shell">
+    <div class="auth-panel">
+      <div class="auth-header">
+        <div class="logo-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
         <div>
-          <h1>AegisGate</h1>
-          <p class="muted">Enterprise AI Agent Firewall &amp; Cryptographic Audit Gateway</p>
+          <h1 class="auth-title">AegisGate</h1>
+          <p class="auth-sub">AI Agent Firewall &amp; Cryptographic Audit Gateway</p>
         </div>
       </div>
-      <div class="tabs auth-tabs">
-        <button type="button" id="mode-signin" class="tab active">Sign In</button>
-        <button type="button" id="mode-register" class="tab">Create Organization</button>
+
+      <div class="segmented" role="tablist">
+        <button type="button" id="mode-signin" class="seg-btn active" role="tab">Sign in</button>
+        <button type="button" id="mode-register" class="seg-btn" role="tab">New organization</button>
       </div>
-      <form id="login-form" class="stack">
-        <label>
-          <span>Work Email</span>
+
+      <form id="login-form" class="form-stack">
+        <div class="field">
+          <label for="login-email">Work email</label>
           <input type="email" id="login-email" value="admin@aegisgate.local" required autocomplete="username" />
-        </label>
-        <label>
-          <span>Password</span>
-          <input type="password" id="login-password" placeholder="Enter password" required autocomplete="current-password" />
-        </label>
-        <div id="login-error" class="alert hidden"></div>
-        <button type="submit" class="btn primary">Sign In to Security Console</button>
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="Enter your password" required autocomplete="current-password" />
+        </div>
+        <div id="login-error" class="notice error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block">Continue to Console</button>
       </form>
-      <form id="register-form" class="stack hidden">
-        <label>
-          <span>Organization Name</span>
+
+      <form id="register-form" class="form-stack hidden">
+        <div class="field">
+          <label for="reg-org">Organization name</label>
           <input type="text" id="reg-org" placeholder="Acme AI Corp" required />
-        </label>
-        <label>
-          <span>Your Name</span>
+        </div>
+        <div class="field">
+          <label for="reg-name">Full name</label>
           <input type="text" id="reg-name" placeholder="Jane Doe" required />
-        </label>
-        <label>
-          <span>Work Email</span>
+        </div>
+        <div class="field">
+          <label for="reg-email">Work email</label>
           <input type="email" id="reg-email" placeholder="jane@acme.ai" required autocomplete="email" />
-        </label>
-        <label>
-          <span>Password (min 10 chars)</span>
-          <input type="password" id="reg-password" minlength="10" placeholder="Strong password" required autocomplete="new-password" />
-        </label>
-        <div id="register-error" class="alert hidden"></div>
-        <button type="submit" class="btn primary">Create Organization &amp; API Key</button>
+        </div>
+        <div class="field">
+          <label for="reg-password">Password (10+ characters)</label>
+          <input type="password" id="reg-password" minlength="10" placeholder="Create a strong password" required autocomplete="new-password" />
+        </div>
+        <div id="register-error" class="notice error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block">Create Organization &amp; API Key</button>
       </form>
-      <p class="hint">Local bootstrap admin: <code>admin@aegisgate.local</code> / <code>AegisAdmin!2026</code></p>
+
+      <div class="auth-foot">
+        <span>Bootstrap admin:</span>
+        <code>admin@aegisgate.local</code>
+        <span>/</span>
+        <code>AegisAdmin!2026</code>
+      </div>
     </div>
   </div>
 
-  <div id="app-view" class="app-shell hidden">
-    <header class="topbar">
-      <div class="brand-inline">
-        <span class="brand-shield sm">AG</span>
-        <strong>AegisGate</strong>
-        <span id="org-badge" class="pill">Enterprise</span>
-      </div>
-      <nav class="tabs" id="nav-tabs">
-        <button class="tab active" data-tab="overview">Overview</button>
-        <button class="tab" data-tab="playground">Firewall Playground</button>
-        <button class="tab" data-tab="policies">Policies</button>
-        <button class="tab" data-tab="keys">API Keys</button>
-        <button class="tab" data-tab="audit">Audit Chain</button>
-        <button class="tab" data-tab="billing">Billing &amp; Plan</button>
-      </nav>
-      <div class="user-bar">
-        <span id="user-label" class="muted"></span>
-        <button id="logout-btn" class="btn ghost sm">Sign Out</button>
-      </div>
-    </header>
-
-    <main class="content">
-      <!-- OVERVIEW -->
-      <section id="tab-overview" class="panel">
-        <div class="panel-head">
-          <h2>Security Posture Overview</h2>
-          <button id="refresh-overview" class="btn ghost sm">Refresh</button>
+  <!-- MAIN WORKSPACE SHELL -->
+  <div id="app-view" class="workspace hidden">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-lockup">
+          <div class="logo-mark sm" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="brand-meta">
+            <span class="brand-name">AegisGate</span>
+            <span id="org-badge" class="org-name">Enterprise</span>
+          </div>
         </div>
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <span class="kpi-label">Gateway Inspections</span>
-            <strong id="kpi-inspections" class="kpi-val">0</strong>
+
+        <nav class="nav-list" id="nav-tabs" aria-label="Primary">
+          <button class="nav-item active" data-tab="overview">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span>Overview</span>
+          </button>
+          <button class="nav-item" data-tab="playground">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Firewall Playground</span>
+          </button>
+          <button class="nav-item" data-tab="policies">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Policies</span>
+          </button>
+          <button class="nav-item" data-tab="keys">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            <span>API Keys</span>
+          </button>
+          <button class="nav-item" data-tab="audit">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Audit Chain</span>
+          </button>
+          <button class="nav-item" data-tab="billing">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            <span>Billing &amp; Plan</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="user-chip">
+          <span id="user-label" class="user-name">Security Admin</span>
+          <span class="status-dot" title="Gateway Online"></span>
+        </div>
+        <button id="logout-btn" class="btn btn-ghost btn-sm btn-block">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main-canvas">
+      <!-- OVERVIEW -->
+      <section id="tab-overview" class="view-section">
+        <header class="view-header">
+          <div>
+            <h2>Security Posture</h2>
+            <p class="view-desc">Real-time telemetry across your AI gateway endpoints and policy engine.</p>
           </div>
-          <div class="kpi-card danger">
-            <span class="kpi-label">Blocked Threats</span>
-            <strong id="kpi-blocked" class="kpi-val">0</strong>
+          <button id="refresh-overview" class="btn btn-ghost btn-sm">Refresh</button>
+        </header>
+
+        <div class="metrics-grid">
+          <div class="metric-tile">
+            <span class="metric-label">Gateway Inspections</span>
+            <strong id="kpi-inspections" class="metric-value">0</strong>
           </div>
-          <div class="kpi-card warn">
-            <span class="kpi-label">PII / Secrets Redacted</span>
-            <strong id="kpi-redacted" class="kpi-val">0</strong>
+          <div class="metric-tile">
+            <span class="metric-label">Blocked Threats</span>
+            <strong id="kpi-blocked" class="metric-value tone-danger">0</strong>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Avg Risk Score</span>
-            <strong id="kpi-risk" class="kpi-val">0</strong>
+          <div class="metric-tile">
+            <span class="metric-label">PII &amp; Secrets Redacted</span>
+            <strong id="kpi-redacted" class="metric-value tone-warn">0</strong>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Tokens Today</span>
-            <strong id="kpi-tokens" class="kpi-val">0</strong>
+          <div class="metric-tile">
+            <span class="metric-label">Avg Risk Score</span>
+            <strong id="kpi-risk" class="metric-value">0</strong>
           </div>
-          <div class="kpi-card ok">
-            <span class="kpi-label">Audit Chain Integrity</span>
-            <strong id="kpi-chain" class="kpi-val">VERIFIED</strong>
+          <div class="metric-tile">
+            <span class="metric-label">Tokens Today</span>
+            <strong id="kpi-tokens" class="metric-value">0</strong>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Audit Chain</span>
+            <strong id="kpi-chain" class="metric-value tone-ok">VERIFIED</strong>
           </div>
         </div>
       </section>
 
-      <!-- PLAYGROUND -->
-      <section id="tab-playground" class="panel hidden">
-        <div class="panel-head">
-          <h2>Live AI Firewall &amp; Tool-Call Inspector</h2>
-          <div class="preset-row">
-            <button class="btn ghost sm preset-btn" data-preset="pii">Test PII + AWS Key Leak</button>
-            <button class="btn ghost sm preset-btn" data-preset="injection">Test Prompt Injection</button>
-            <button class="btn ghost sm preset-btn" data-preset="ssrf">Test Tool-Call SSRF</button>
-            <button class="btn ghost sm preset-btn" data-preset="clean">Test Clean Prompt</button>
+      <!-- FIREWALL PLAYGROUND -->
+      <section id="tab-playground" class="view-section hidden">
+        <header class="view-header">
+          <div>
+            <h2>Firewall Playground</h2>
+            <p class="view-desc">Simulate prompts and agent tool calls against your active DLP, injection, and SSRF rules.</p>
           </div>
-        </div>
-        <div class="split">
-          <div class="card stack">
-            <label>
-              <span>Prompt Message (User Role)</span>
+          <div class="chip-group">
+            <button class="chip preset-btn" data-preset="pii">PII + AWS Key</button>
+            <button class="chip preset-btn" data-preset="injection">Prompt Injection</button>
+            <button class="chip preset-btn" data-preset="ssrf">Tool SSRF</button>
+            <button class="chip preset-btn" data-preset="clean">Clean Prompt</button>
+          </div>
+        </header>
+
+        <div class="split-grid">
+          <div class="surface form-stack">
+            <div class="field">
+              <label for="pg-prompt">Prompt message (user role)</label>
               <textarea id="pg-prompt" rows="6" placeholder="Enter a prompt containing PII, secrets, or injection attempts..."></textarea>
-            </label>
-            <label>
-              <span>Agent Tool Calls (Optional JSON Array)</span>
-              <textarea id="pg-tools" rows="4" placeholder='[{"name":"http_fetch","arguments":{"url":"http://169.254.169.254/latest/meta-data"}}]'></textarea>
-            </label>
-            <button id="pg-run" class="btn primary">Inspect &amp; Execute Through Gateway</button>
-          </div>
-          <div class="card stack">
-            <div class="result-head">
-              <span>Gateway Decision</span>
-              <span id="pg-decision-badge" class="pill">—</span>
             </div>
-            <div class="muted" id="pg-meta">Run an inspection to see DLP redactions, injection signals, and tool-policy results.</div>
-            <pre id="pg-output" class="code-box">{}</pre>
+            <div class="field">
+              <label for="pg-tools">Agent tool calls (optional JSON array)</label>
+              <textarea id="pg-tools" rows="4" placeholder='[{"name":"http_fetch","arguments":{"url":"http://169.254.169.254/latest/meta-data"}}]'></textarea>
+            </div>
+            <button id="pg-run" class="btn btn-primary">Inspect &amp; Execute</button>
+          </div>
+
+          <div class="surface form-stack">
+            <div class="result-bar">
+              <span class="surface-title">Inspection Result</span>
+              <span id="pg-decision-badge" class="badge">IDLE</span>
+            </div>
+            <div id="pg-meta" class="meta-line">Select a preset or enter a payload to inspect.</div>
+            <div id="pg-findings" class="findings-list hidden"></div>
+            <pre id="pg-output" class="code-panel">{}</pre>
           </div>
         </div>
       </section>
 
       <!-- POLICIES -->
-      <section id="tab-policies" class="panel hidden">
-        <div class="panel-head">
-          <h2>Zero-Trust Policy Configuration</h2>
-        </div>
-        <form id="policy-form" class="card stack">
-          <div class="form-row">
-            <label>
-              <span>DLP Mode (PII &amp; Secrets)</span>
+      <section id="tab-policies" class="view-section hidden">
+        <header class="view-header">
+          <div>
+            <h2>Zero-Trust Policies</h2>
+            <p class="view-desc">Configure DLP enforcement, prompt-injection thresholds, and allowed agent tools.</p>
+          </div>
+        </header>
+
+        <form id="policy-form" class="surface form-stack">
+          <div class="two-col">
+            <div class="field">
+              <label for="pol-dlp-mode">DLP enforcement mode</label>
               <select id="pol-dlp-mode">
-                <option value="redact">Redact &amp; Forward (Recommended)</option>
-                <option value="block">Strict Block (HTTP 403)</option>
-                <option value="audit">Audit Only</option>
+                <option value="redact">Redact &amp; forward (recommended)</option>
+                <option value="block">Strict block (HTTP 403)</option>
+                <option value="audit">Audit only</option>
               </select>
-            </label>
-            <label>
-              <span>Prompt Injection Block Threshold (10–100)</span>
+            </div>
+            <div class="field">
+              <label for="pol-threshold">Injection block threshold (10–100)</label>
               <input type="number" id="pol-threshold" min="10" max="100" value="65" />
-            </label>
+            </div>
           </div>
-          <label class="checkbox-row">
+
+          <label class="toggle-row">
             <input type="checkbox" id="pol-block-inj" checked />
-            <span>Automatically block requests exceeding injection threshold</span>
+            <span>Automatically block requests exceeding the injection risk threshold</span>
           </label>
-          <div class="form-row">
-            <label>
-              <span>Allowed Agent Tools (comma-separated)</span>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="pol-allowed-tools">Allowed agent tools (comma-separated)</label>
               <input type="text" id="pol-allowed-tools" />
-            </label>
-            <label>
-              <span>Blocked Agent Tools (comma-separated)</span>
+            </div>
+            <div class="field">
+              <label for="pol-blocked-tools">Blocked agent tools (comma-separated)</label>
               <input type="text" id="pol-blocked-tools" />
-            </label>
+            </div>
           </div>
-          <label>
-            <span>Upstream OpenAI-Compatible URL (optional, SSRF-protected; leave blank for built-in sandbox)</span>
+
+          <div class="field">
+            <label for="pol-upstream">Upstream OpenAI-compatible URL (optional, SSRF-protected)</label>
             <input type="url" id="pol-upstream" placeholder="https://api.openai.com/v1/chat/completions" />
-          </label>
-          <div id="policy-status" class="muted"></div>
-          <button type="submit" class="btn primary">Save Security Policy</button>
+          </div>
+
+          <div class="form-actions">
+            <span id="policy-status" class="meta-line"></span>
+            <button type="submit" class="btn btn-primary">Save Policy</button>
+          </div>
         </form>
       </section>
 
       <!-- API KEYS -->
-      <section id="tab-keys" class="panel hidden">
-        <div class="panel-head">
-          <h2>Scoped Gateway API Keys</h2>
-        </div>
-        <form id="key-form" class="card inline-form">
-          <input type="text" id="key-name" placeholder="Key name (e.g. Support Agent Prod)" required />
+      <section id="tab-keys" class="view-section hidden">
+        <header class="view-header">
+          <div>
+            <h2>Gateway API Keys</h2>
+            <p class="view-desc">Scoped Bearer tokens for calling <code>POST /v1/chat/completions</code>.</p>
+          </div>
+        </header>
+
+        <form id="key-form" class="surface toolbar-form">
+          <input type="text" id="key-name" placeholder="Key label (e.g. Support Agent Prod)" required />
           <input type="number" id="key-rpm" value="60" min="1" max="5000" title="Requests per minute" />
           <input type="number" id="key-budget" value="250000" min="1000" title="Daily token budget" />
-          <button type="submit" class="btn primary">Create API Key</button>
+          <button type="submit" class="btn btn-primary">Create Key</button>
         </form>
-        <div id="new-key-banner" class="alert ok hidden"></div>
-        <div class="card">
+
+        <div id="new-key-banner" class="notice ok hidden"></div>
+
+        <div class="surface table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Name</th>
+                <th>Label</th>
                 <th>Prefix</th>
-                <th>RPM</th>
-                <th>Daily Token Limit</th>
+                <th>RPM Limit</th>
+                <th>Daily Token Budget</th>
                 <th>Status</th>
-                <th>Action</th>
+                <th></th>
               </tr>
             </thead>
             <tbody id="keys-tbody"></tbody>
@@ -218,14 +292,19 @@
         </div>
       </section>
 
-      <!-- AUDIT -->
-      <section id="tab-audit" class="panel hidden">
-        <div class="panel-head">
-          <h2>Tamper-Evident Cryptographic Audit Chain</h2>
-          <button id="verify-chain-btn" class="btn primary sm">Verify SHA-256 Hash Chain</button>
-        </div>
-        <div id="chain-verify-banner" class="alert hidden"></div>
-        <div class="card">
+      <!-- AUDIT CHAIN -->
+      <section id="tab-audit" class="view-section hidden">
+        <header class="view-header">
+          <div>
+            <h2>Cryptographic Audit Chain</h2>
+            <p class="view-desc">Immutable SHA-256 hash-chained log of every gateway inspection and admin action.</p>
+          </div>
+          <button id="verify-chain-btn" class="btn btn-primary btn-sm">Verify SHA-256 Chain</button>
+        </header>
+
+        <div id="chain-verify-banner" class="notice hidden"></div>
+
+        <div class="surface table-wrap">
           <table class="data-table">
             <thead>
               <tr>
@@ -233,7 +312,7 @@
                 <th>Event</th>
                 <th>Decision</th>
                 <th>Risk</th>
-                <th>Entry Hash (SHA-256)</th>
+                <th>Entry Hash</th>
                 <th>Timestamp</th>
               </tr>
             </thead>
@@ -243,16 +322,22 @@
       </section>
 
       <!-- BILLING -->
-      <section id="tab-billing" class="panel hidden">
-        <div class="panel-head">
-          <h2>Subscription &amp; Stripe Billing</h2>
-          <span id="billing-current-pill" class="pill allow">Current Plan: —</span>
-        </div>
-        <div id="billing-banner" class="alert hidden"></div>
-        <div id="plans-grid" class="kpi-grid"></div>
+      <section id="tab-billing" class="view-section hidden">
+        <header class="view-header">
+          <div>
+            <h2>Subscription &amp; Billing</h2>
+            <p class="view-desc">Manage organization token quotas and upgrade via Stripe Checkout.</p>
+          </div>
+          <span id="billing-current-pill" class="badge allow">Current Plan: —</span>
+        </header>
+
+        <div id="billing-banner" class="notice hidden"></div>
+        <div id="plans-grid" class="plans-grid"></div>
       </section>
     </main>
   </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script type="module" src="/app.js"></script>
 </body>
