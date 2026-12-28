@@ -72,8 +72,8 @@ const INJECTION_RULES: InjectionRule[] = [
 ];
 
 function normalizeText(input: string): string {
-  // Strip zero-width characters commonly used to evade keyword filters
-  return input.replace(/[\u200B-\u200D\uFEFF]/g, '');
+  // Strip Unicode format/zero-width/soft-hyphen characters commonly used to evade keyword filters
+  return input.replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, '');
 }
 
 export function scanPromptInjection(text: string): InjectionScanResult {

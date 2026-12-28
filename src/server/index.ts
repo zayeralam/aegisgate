@@ -138,6 +138,10 @@ export function createAppServer(customConfig?: Partial<AppConfig>): {
     }
   });
 
+  server.requestTimeout = 30_000;
+  server.headersTimeout = 10_000;
+  server.keepAliveTimeout = 5_000;
+
   return { server, db, config, seedInfo };
 }
 

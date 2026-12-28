@@ -208,7 +208,9 @@ python -m unittest discover -s tests -v
 
 ---
 
-## Security & License
+## Security, Founder & License
 
+- **Founder & Developer**: [Mohammed Zayer Alam](https://github.com/zayeralam) (Solo Founder & Developer)
+- **Live Interactive Site**: https://zayeralam.github.io/aegisgate/
 - **Vulnerability Disclosure**: See [SECURITY.md](./SECURITY.md)
 - **License**: [Apache-2.0](./LICENSE) © 2026 Mohammed Zayer Alam

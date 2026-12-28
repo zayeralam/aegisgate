@@ -2,8 +2,24 @@ import type { DatabaseSync } from 'node:sqlite';
 
 export class SlidingWindowRateLimiter {
   private readonly buckets = new Map<string, number[]>();
+  private readonly maxBuckets = 100_000;
+
+  private prune(nowMs: number): void {
+    const windowStart = nowMs - 60_000;
+    for (const [k, timestamps] of this.buckets) {
+      const active = timestamps.filter((t) => t > windowStart);
+      if (active.length === 0) {
+        this.buckets.delete(k);
+      } else {
+        this.buckets.set(k, active);
+      }
+    }
+  }
 
   checkAndConsume(key: string, maxPerMinute: number, nowMs = Date.now()): { allowed: boolean; remaining: number; retryAfterSec: number } {
+    if (this.buckets.size > this.maxBuckets) {
+      this.prune(nowMs);
+    }
     const windowStart = nowMs - 60_000;
     const timestamps = (this.buckets.get(key) ?? []).filter((t) => t > windowStart);
 

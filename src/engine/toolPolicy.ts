@@ -17,7 +17,7 @@ export interface ToolPolicyResult {
 }
 
 const PRIVATE_OR_METADATA_HOST =
-  /^(?:localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|::1|169\.254\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)$/i;
+  /^(?:localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|0|::|::1|::ffff:.*|fe[89ab][0-9a-f]:.*|f[cd][0-9a-f]{2}:.*|169\.254\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)$/i;
 
 const DANGEROUS_SQL = /\b(?:DROP\s+TABLE|DROP\s+DATABASE|TRUNCATE\s+TABLE|ALTER\s+TABLE|XP_CMDSHELL|INTO\s+OUTFILE|UNION\s+SELECT)\b/i;
 const DANGEROUS_SHELL = /(?:rm\s+-rf|curl\s+[^|]+\|\s*(?:sh|bash)|powershell\s+-e(?:nc)?|;\s*(?:rm|cat|wget|curl|nc)\b|\$\(|`[^`]+`)/i;
