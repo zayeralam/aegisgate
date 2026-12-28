@@ -1,0 +1,14 @@
+{
+  "name": "aegisgate",
+  "version": "1.0.0",
+  "description": "Enterprise AI Agent Firewall, PII/Secret DLP, Tool-Call Policy Enforcer, and Tamper-Evident Audit Gateway",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server/index.ts",
+    "dev": "node --watch src/server/index.ts",
+    "test": "node --test tests/security.test.ts"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
