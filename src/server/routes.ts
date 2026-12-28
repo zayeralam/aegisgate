@@ -8,10 +8,19 @@ import { estimateTokens, inspectAndExecuteGateway, type ChatMessage } from '../e
 import { checkAndRecordTokenUsage, SlidingWindowRateLimiter } from '../engine/rateLimiter.ts';
 import { isUnsafeSsrfUrl, type ToolCallInput } from '../engine/toolPolicy.ts';
 import {
+  applySubscriptionUpgrade,
+  createStripeCheckoutSession,
+  PLANS,
+  verifyStripeWebhookSignature,
+  type PlanTier,
+} from './billing.ts';
+import {
   authenticateSession,
   createSession,
+  hashPassword,
   hasRole,
   readJsonBody,
+  readRawBody,
   sendJson,
   sha256Hex,
   verifyCsrf,
@@ -70,6 +79,143 @@ export async function handleApiRequest(
 
   if (method === 'GET' && pathname === '/api/health') {
     sendJson(res, 200, { status: 'ok', service: 'aegisgate', version: '1.0.0' });
+    return true;
+  }
+
+  // Stripe Webhook (verified via raw-body HMAC-SHA256 Stripe-Signature)
+  if (method === 'POST' && pathname === '/api/billing/webhook') {
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET ?? '';
+    if (!webhookSecret) {
+      sendJson(res, 503, { error: 'STRIPE_WEBHOOK_SECRET is not configured' });
+      return true;
+    }
+    const rawBody = await readRawBody(req, config.maxBodyBytes);
+    const sigHeader = typeof req.headers['stripe-signature'] === 'string' ? req.headers['stripe-signature'] : undefined;
+    if (!verifyStripeWebhookSignature(rawBody, sigHeader, webhookSecret)) {
+      sendJson(res, 400, { error: 'Invalid Stripe webhook signature' });
+      return true;
+    }
+    let event: { type?: string; data?: { object?: { id?: string; client_reference_id?: string; metadata?: Record<string, string> } } };
+    try {
+      event = JSON.parse(rawBody);
+    } catch {
+      sendJson(res, 400, { error: 'Invalid webhook JSON' });
+      return true;
+    }
+    if (event.type === 'checkout.session.completed') {
+      const sessionObj = event.data?.object;
+      const orgId = sessionObj?.metadata?.org_id ?? sessionObj?.client_reference_id;
+      const plan = sessionObj?.metadata?.plan as PlanTier | undefined;
+      if (orgId && (plan === 'pro' || plan === 'enterprise')) {
+        const orgExists = db.prepare('SELECT id FROM orgs WHERE id = ?').get(orgId);
+        if (orgExists) {
+          applySubscriptionUpgrade(db, orgId, plan, 'stripe-webhook', sessionObj?.id ?? 'stripe');
+        }
+      }
+    }
+    sendJson(res, 200, { received: true });
+    return true;
+  }
+
+  // Multi-tenant Customer Organization Self-Serve Registration
+  if (method === 'POST' && pathname === '/api/auth/register') {
+    const body = await readJsonBody(req, config.maxBodyBytes);
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const orgName = typeof body.orgName === 'string' ? body.orgName.trim() : '';
+
+    if (!email || !email.includes('@') || password.length < 10 || !name || !orgName) {
+      sendJson(res, 400, { error: 'Valid name, orgName, email, and password (min 10 chars) are required' });
+      return true;
+    }
+    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+    if (existing) {
+      sendJson(res, 409, { error: 'An account with this email already exists' });
+      return true;
+    }
+
+    const orgId = crypto.randomUUID();
+    const userId = crypto.randomUUID();
+    const policyId = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const slug = `${orgName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32)}-${orgId.slice(0, 6)}`;
+    const { hash, salt } = hashPassword(password);
+    const initialApiKey = `ag_live_${crypto.randomBytes(24).toString('hex')}`;
+
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.prepare('INSERT INTO orgs (id, name, slug, plan, created_at) VALUES (?, ?, ?, ?, ?)').run(
+        orgId,
+        orgName,
+        slug,
+        'starter',
+        now
+      );
+      db.prepare(
+        'INSERT INTO users (id, org_id, email, name, role, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      ).run(userId, orgId, email, name, 'admin', hash, salt, now);
+      db.prepare(
+        `INSERT INTO policies (id, org_id, name, dlp_mode, injection_threshold, block_on_injection, allowed_tools_json, blocked_tools_json, upstream_url, daily_token_budget, updated_at)
+         VALUES (?, ?, ?, 'redact', 65, 1, ?, ?, NULL, ?, ?)`
+      ).run(
+        policyId,
+        orgId,
+        'Default Zero-Trust Policy',
+        JSON.stringify(['search_docs', 'get_ticket', 'sql_read', 'http_fetch']),
+        JSON.stringify(['shell_exec', 'delete_database', 'drop_table']),
+        PLANS.starter.dailyTokenBudget,
+        now
+      );
+      db.prepare(
+        `INSERT INTO api_keys (id, org_id, name, key_prefix, key_hash, scopes, rpm_limit, daily_token_limit, created_by, created_at)
+         VALUES (?, ?, ?, ?, ?, 'gateway:invoke', ?, ?, ?, ?)`
+      ).run(
+        crypto.randomUUID(),
+        orgId,
+        'Default Starter Key',
+        initialApiKey.slice(0, 14),
+        sha256Hex(initialApiKey),
+        PLANS.starter.rpmLimit,
+        PLANS.starter.dailyTokenBudget,
+        userId,
+        now
+      );
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+
+    const session = createSession(db, { id: userId, org_id: orgId }, config.sessionTtlMs);
+    const cookieFlags = [
+      `aegis_session=${encodeURIComponent(session.rawToken)}`,
+      'HttpOnly',
+      'SameSite=Strict',
+      'Path=/',
+      `Max-Age=${Math.floor(config.sessionTtlMs / 1000)}`,
+    ];
+    if (config.cookieSecure) cookieFlags.push('Secure');
+    res.setHeader('Set-Cookie', cookieFlags.join('; '));
+
+    appendAuditLog(db, {
+      orgId,
+      actorType: 'user',
+      actorId: userId,
+      eventType: 'auth.login',
+      action: 'POST /api/auth/register',
+      decision: 'info',
+      riskScore: 0,
+      findings: [],
+      metadata: { orgName, email, plan: 'starter' },
+    });
+
+    sendJson(res, 201, {
+      user: { id: userId, orgId, email, name, role: 'admin' },
+      org: { id: orgId, name: orgName, slug, plan: 'starter' },
+      csrfToken: session.csrfToken,
+      initialApiKey,
+    });
     return true;
   }
 
@@ -542,6 +688,57 @@ export async function handleApiRequest(
       metadata: { totalEntries: result.totalEntries, valid: result.valid },
     });
     sendJson(res, 200, result);
+    return true;
+  }
+
+  if (method === 'GET' && pathname === '/api/billing/status') {
+    const org = db.prepare('SELECT id, name, slug, plan FROM orgs WHERE id = ?').get(user.orgId) as {
+      id: string;
+      name: string;
+      slug: string;
+      plan: PlanTier;
+    };
+    const policy = getPolicy(db, user.orgId);
+    sendJson(res, 200, {
+      org,
+      dailyTokenBudget: policy.daily_token_budget,
+      stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
+      plans: Object.values(PLANS),
+    });
+    return true;
+  }
+
+  if (method === 'POST' && pathname === '/api/billing/checkout') {
+    if (!hasRole(user, ['admin'])) {
+      sendJson(res, 403, { error: 'Only organization admins can manage billing' });
+      return true;
+    }
+    const stripeKey = process.env.STRIPE_SECRET_KEY;
+    if (!stripeKey) {
+      sendJson(res, 400, {
+        error: 'STRIPE_SECRET_KEY is not configured on the server. Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET to enable live Stripe Checkout.',
+      });
+      return true;
+    }
+    const body = await readJsonBody(req, config.maxBodyBytes);
+    const plan = body.plan === 'pro' || body.plan === 'enterprise' ? body.plan : null;
+    if (!plan) {
+      sendJson(res, 400, { error: 'plan must be "pro" or "enterprise"' });
+      return true;
+    }
+    const org = db.prepare('SELECT id, name FROM orgs WHERE id = ?').get(user.orgId) as { id: string; name: string };
+    const hostHeader = req.headers.host ?? `${config.host}:${config.port}`;
+    const proto = config.cookieSecure ? 'https' : 'http';
+    const session = await createStripeCheckoutSession({
+      stripeSecretKey: stripeKey,
+      orgId: org.id,
+      orgName: org.name,
+      customerEmail: user.email,
+      plan,
+      successUrl: `${proto}://${hostHeader}/?billing=success`,
+      cancelUrl: `${proto}://${hostHeader}/?billing=cancelled`,
+    });
+    sendJson(res, 200, { checkoutUrl: session.url, sessionId: session.id });
     return true;
   }
 

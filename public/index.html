@@ -45,6 +45,7 @@
         <button class="tab" data-tab="policies">Policies</button>
         <button class="tab" data-tab="keys">API Keys</button>
         <button class="tab" data-tab="audit">Audit Chain</button>
+        <button class="tab" data-tab="billing">Billing &amp; Plan</button>
       </nav>
       <div class="user-bar">
         <span id="user-label" class="muted"></span>
@@ -215,6 +216,16 @@
             <tbody id="audit-tbody"></tbody>
           </table>
         </div>
+      </section>
+
+      <!-- BILLING -->
+      <section id="tab-billing" class="panel hidden">
+        <div class="panel-head">
+          <h2>Subscription &amp; Stripe Billing</h2>
+          <span id="billing-current-pill" class="pill allow">Current Plan: —</span>
+        </div>
+        <div id="billing-banner" class="alert hidden"></div>
+        <div id="plans-grid" class="kpi-grid"></div>
       </section>
     </main>
   </div>

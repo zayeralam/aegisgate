@@ -24,13 +24,18 @@ jobs:
           - os: ubuntu-latest
             artifact: aegis-scan-linux-x86_64.tar.gz
             bin: aegis-scan
-          - os: macos-latest
-            artifact: aegis-scan-macos-arm64.tar.gz
-            bin: aegis-scan
+            optional: false
           - os: windows-latest
             artifact: aegis-scan-windows-x86_64.zip
             bin: aegis-scan.exe
+            optional: false
+          - os: macos-15
+            artifact: aegis-scan-macos-arm64.tar.gz
+            bin: aegis-scan
+            optional: true
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    continue-on-error: ${{ matrix.optional }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

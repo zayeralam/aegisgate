@@ -82,6 +82,7 @@ document.querySelectorAll('#nav-tabs .tab').forEach((btn) => {
     if (tab === 'policies') loadPolicy();
     if (tab === 'keys') loadKeys();
     if (tab === 'audit') loadAudit();
+    if (tab === 'billing') loadBilling();
   });
 });
 
@@ -272,5 +273,53 @@ $('verify-chain-btn').addEventListener('click', async () => {
   banner.classList.remove('hidden');
   loadAudit();
 });
+
+async function loadBilling() {
+  const data = await api('/api/billing/status');
+  $('billing-current-pill').textContent = `Current Plan: ${data.org.plan.toUpperCase()} (${data.dailyTokenBudget.toLocaleString()} tokens/day)`;
+  const grid = $('plans-grid');
+  grid.textContent = '';
+
+  for (const plan of data.plans) {
+    const card = document.createElement('div');
+    card.className = 'card stack';
+    const title = document.createElement('h3');
+    title.style.margin = '0';
+    title.textContent = `${plan.name} — $${plan.priceMonthlyUsd}/mo`;
+    const list = document.createElement('ul');
+    list.style.margin = '0';
+    list.style.paddingLeft = '1.2rem';
+    for (const f of plan.features) {
+      const li = document.createElement('li');
+      li.className = 'muted';
+      li.textContent = f;
+      list.appendChild(li);
+    }
+    card.append(title, list);
+
+    if (plan.id !== 'starter' && plan.id !== data.org.plan) {
+      const btn = document.createElement('button');
+      btn.className = 'btn primary sm';
+      btn.textContent = `Upgrade to ${plan.name} via Stripe`;
+      btn.addEventListener('click', async () => {
+        const banner = $('billing-banner');
+        banner.classList.add('hidden');
+        try {
+          const res = await api('/api/billing/checkout', {
+            method: 'POST',
+            body: JSON.stringify({ plan: plan.id }),
+          });
+          window.location.href = res.checkoutUrl;
+        } catch (err) {
+          banner.className = 'alert';
+          banner.textContent = err.message;
+          banner.classList.remove('hidden');
+        }
+      });
+      card.appendChild(btn);
+    }
+    grid.appendChild(card);
+  }
+}
 
 init();

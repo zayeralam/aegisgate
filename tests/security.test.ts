@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import test from 'node:test';
 import { verifyAuditChain } from '../src/db/audit.ts';
 import { scanAndRedactDlp } from '../src/engine/dlp.ts';
@@ -148,6 +149,60 @@ test('End-to-end HTTP security: Auth, CSRF, Gateway DLP/Block, Headers, Traversa
     const tampered = verifyAuditChain(db, user.orgId);
     assert.equal(tampered.valid, false);
     assert.ok(tampered.brokenAtSeq !== null);
+
+    // 8. Multi-tenant customer registration + Stripe HMAC-SHA256 Webhook upgrade
+    const regRes = await fetch(`${base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Founder One',
+        orgName: 'FinTech Startup Inc',
+        email: 'founder@fintechstartup.io',
+        password: 'SuperSecurePassword!2026',
+      }),
+    });
+    assert.equal(regRes.status, 201);
+    const regData = (await regRes.json()) as { org: { id: string; plan: string }; initialApiKey: string };
+    assert.equal(regData.org.plan, 'starter');
+    assert.ok(regData.initialApiKey.startsWith('ag_live_'));
+
+    const webhookSecret = 'whsec_test_aegis_12345';
+    process.env.STRIPE_WEBHOOK_SECRET = webhookSecret;
+    try {
+      const eventPayload = JSON.stringify({
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_test_123',
+            client_reference_id: regData.org.id,
+            metadata: { org_id: regData.org.id, plan: 'pro' },
+          },
+        },
+      });
+
+      // Forged signature rejected
+      const badSigRes = await fetch(`${base}/api/billing/webhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Stripe-Signature': 't=1700000000,v1=deadbeef' },
+        body: eventPayload,
+      });
+      assert.equal(badSigRes.status, 400);
+
+      // Valid HMAC-SHA256 signature upgrades org plan to 'pro'
+      const ts = Math.floor(Date.now() / 1000);
+      const sig = crypto.createHmac('sha256', webhookSecret).update(`${ts}.${eventPayload}`).digest('hex');
+      const goodSigRes = await fetch(`${base}/api/billing/webhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Stripe-Signature': `t=${ts},v1=${sig}` },
+        body: eventPayload,
+      });
+      assert.equal(goodSigRes.status, 200);
+
+      const upgradedOrg = db.prepare('SELECT plan FROM orgs WHERE id = ?').get(regData.org.id) as { plan: string };
+      assert.equal(upgradedOrg.plan, 'pro');
+    } finally {
+      delete process.env.STRIPE_WEBHOOK_SECRET;
+    }
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();

@@ -80,7 +80,7 @@ function stripDangerousKeys(obj: unknown): unknown {
   return obj;
 }
 
-export async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<Record<string, unknown>> {
+export async function readRawBody(req: IncomingMessage, maxBytes: number): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let total = 0;
@@ -99,28 +99,28 @@ export async function readJsonBody(req: IncomingMessage, maxBytes: number): Prom
     });
 
     req.on('end', () => {
-      if (aborted) return;
-      try {
-        const raw = Buffer.concat(chunks).toString('utf8').trim();
-        if (!raw) {
-          resolve({});
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-          reject(Object.assign(new Error('JSON body must be an object'), { statusCode: 400 }));
-          return;
-        }
-        resolve(stripDangerousKeys(parsed) as Record<string, unknown>);
-      } catch {
-        reject(Object.assign(new Error('Invalid JSON payload'), { statusCode: 400 }));
-      }
+      if (!aborted) resolve(Buffer.concat(chunks).toString('utf8'));
     });
 
     req.on('error', (err) => {
       if (!aborted) reject(err);
     });
   });
+}
+
+export async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<Record<string, unknown>> {
+  const raw = (await readRawBody(req, maxBytes)).trim();
+  if (!raw) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw Object.assign(new Error('Invalid JSON payload'), { statusCode: 400 });
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw Object.assign(new Error('JSON body must be an object'), { statusCode: 400 });
+  }
+  return stripDangerousKeys(parsed) as Record<string, unknown>;
 }
 
 export function createSession(
