@@ -9,6 +9,8 @@ Drop-in OpenAI-compatible proxy that stops PII/secret leaks, prompt injections, 
 [![CI](https://github.com/zayeralam/aegisgate/actions/workflows/ci.yml/badge.svg)](https://github.com/zayeralam/aegisgate/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 ![Node](https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-2024_Edition-000000?logo=rust&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Zero Dependencies](https://img.shields.io/badge/Runtime_Dependencies-0-brightgreen)
 ![SQLite WAL](https://img.shields.io/badge/Audit_Store-SQLite_WAL_%2B_SHA256-0f172a)
 
@@ -158,6 +160,39 @@ npm start
 Open **`http://127.0.0.1:8787`** and sign in with the bootstrap admin account:
 - **Email**: `admin@aegisgate.local`
 - **Password**: `AegisAdmin!2026` *(set `AEGIS_ADMIN_PASSWORD` in production)*
+
+---
+
+## Polyglot Stack: Rust Scanner + Python Agent SDK
+
+AegisGate includes native, zero-dependency **Rust** and **Python** components alongside the TypeScript gateway:
+
+### Rust High-Speed DLP & Injection CLI (`rust-scanner/`)
+Zero-dependency Rust crate (`aegis-scanner`) for CI/CD secret scanning, pre-commit hooks, and JSON inspection:
+```bash
+cd rust-scanner
+cargo test
+echo "AWS AKIAIOSFODNN7EXAMPLE" | cargo run -- --stdin
+```
+
+### Python Agent SDK & `@guard_tool` (`python-sdk/`)
+Zero-dependency Python client (`AegisGateClient`) and local tool-call decorator (`@guard_tool`) for LangChain, CrewAI, and custom Python agents:
+```python
+from aegisgate import AegisGateClient, guard_tool
+
+@guard_tool()
+def fetch_url(url: str) -> str:
+    return url  # Automatically blocks SSRF (169.254.169.254, 127.0.0.1, private CIDRs)
+
+client = AegisGateClient("http://127.0.0.1:8787", "ag_live_YOUR_KEY")
+resp = client.chat_completions("gpt-4o-mini", [{"role": "user", "content": "Hello"}])
+```
+
+Run Python SDK tests:
+```bash
+cd python-sdk
+python -m unittest discover -s tests -v
+```
 
 ---
 

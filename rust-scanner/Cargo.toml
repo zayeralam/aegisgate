@@ -1,0 +1,14 @@
+[package]
+name = "aegis-scanner"
+version = "1.0.0"
+edition = "2024"
+description = "Zero-dependency Rust DLP, secret scanner, and prompt-injection risk engine for AegisGate"
+license = "Apache-2.0"
+
+[lib]
+name = "aegis_scanner"
+path = "src/lib.rs"
+
+[[bin]]
+name = "aegis-scan"
+path = "src/main.rs"

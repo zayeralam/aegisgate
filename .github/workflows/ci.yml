@@ -10,12 +10,32 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  gateway-node:
+    name: Node.js Gateway & Security Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Run security and integration tests
-        run: npm test
+      - run: npm test
+
+  rust-scanner:
+    name: Rust DLP & Injection Scanner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test
+        working-directory: rust-scanner
+
+  python-sdk:
+    name: Python Agent SDK & Guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m unittest discover -s tests -v
+        working-directory: python-sdk
