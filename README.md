@@ -1,13 +1,45 @@
+<div align="center">
+
 # AegisGate
+
+**The Open-Source AI Agent Firewall, Real-Time DLP & Cryptographic Audit Gateway**
+
+Drop-in OpenAI-compatible proxy that stops PII/secret leaks, prompt injections, and SSRF/SQLi tool-call attacks before they reach your LLM — with a tamper-evident SHA-256 audit log for SOC 2 & enterprise compliance.
 
 [![CI](https://github.com/zayeralam/aegisgate/actions/workflows/ci.yml/badge.svg)](https://github.com/zayeralam/aegisgate/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 ![Node](https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white)
 ![Zero Dependencies](https://img.shields.io/badge/Runtime_Dependencies-0-brightgreen)
+![SQLite WAL](https://img.shields.io/badge/Audit_Store-SQLite_WAL_%2B_SHA256-0f172a)
 
-**Enterprise AI Agent Firewall, PII/Secret DLP, Tool-Call Policy Enforcer & Tamper-Evident Audit Gateway.**
+[Quick Start](#quick-start) · [Architecture](#architecture) · [Threat Matrix](#threat-coverage-matrix) · [API Examples](#request--response-examples) · [Security Model](#zero-trust-security-model)
 
-AegisGate sits between your applications/AI agents and LLM providers as an OpenAI-compatible reverse proxy (`POST /v1/chat/completions`). It inspects every prompt and tool call in real time, redacts or blocks sensitive data, stops prompt injections and SSRF/SQLi tool-call attacks, enforces token/RPM budgets, and records every decision in a cryptographically verifiable SHA-256 hash chain.
+</div>
+
+---
+
+## Why AegisGate?
+
+Every engineering team wants AI agents in production. **Every CISO blocks them** for four reasons:
+
+1. **Secret & PII Leakage** — Employees and agents paste AWS keys, customer PAN/Aadhaar/SSN numbers, credit cards, and JWTs into third-party LLM APIs.
+2. **Prompt Injection & Jailbreaks** — Untrusted user inputs or retrieved documents hijack agent instructions (`"Ignore all previous instructions..."`).
+3. **Dangerous Agent Tool Calls** — Compromised agents attempt `DROP TABLE`, `rm -rf`, or SSRF requests to `http://169.254.169.254/latest/meta-data/`.
+4. **No Compliance Trail** — Standard LLM proxies have mutable logs that fail SOC 2, HIPAA, EU AI Act, or DPDP audits.
+
+**AegisGate solves all four in one self-hostable gateway with zero third-party runtime dependencies.**
+
+---
+
+## Unguarded LLM vs. AegisGate
+
+| Capability | Unguarded Direct LLM API | With AegisGate |
+|---|---|---|
+| **PII & API Key Leakage** | Raw secrets sent to external LLM | Redacted (`[REDACTED:AWS_ACCESS_KEY:1]`) or blocked (`403`) |
+| **Prompt Injection** | Passed straight to model | Multi-signal risk scoring + zero-width normalization |
+| **Agent Tool Calls** | Blindly executed | Allowlist/denylist + SQLi, RCE & SSRF inspection |
+| **Audit Logs** | Plaintext, mutable, or missing | Immutable **SHA-256 hash chain** with `/api/audit/verify` |
+| **Supply-Chain Risk** | Heavy `node_modules` tree | **0 runtime dependencies** (pure Node.js 24+ built-ins) |
 
 ---
 
@@ -15,68 +47,117 @@ AegisGate sits between your applications/AI agents and LLM providers as an OpenA
 
 ```mermaid
 flowchart LR
-  A["AI Agent / App"] -->|Bearer API Key| B["Rate & Token Budget Limiter"]
-  B --> C["DLP Scanner (PII & Secrets)"]
+  A["AI Agent / App"] -->|Bearer ag_live_...| B["Sliding-Window RPM & Token Budget"]
+  B --> C["DLP Scanner (Luhn + Secrets + PII)"]
   C --> D["Prompt Injection Scorer"]
-  D --> E["Tool-Call & SSRF/SQLi Guard"]
-  E -->|BLOCK 403| F["SHA-256 Audit Chain"]
-  E -->|ALLOW / REDACT| G["SSRF-Safe Upstream LLM or Local Sandbox"]
-  G --> F
-  G --> A
+  D --> E["Tool-Call & SSRF / SQLi Guard"]
+  E -->|Violation| F["HTTP 403 + SHA-256 Audit Chain"]
+  E -->|Clean / Redacted| G["SSRF-Safe Upstream LLM or Built-in Sandbox"]
+  G --> H["Outbound DLP Scan"]
+  H --> F
+  H --> A
 ```
 
 ---
 
-## Key Capabilities
+## Threat Coverage Matrix
 
-- **Real-Time PII & Secret DLP (`src/engine/dlp.ts`)**
-  Detects and redacts or blocks PEM private keys, AWS Access Keys (`AKIA...`), OpenAI/Stripe/GitHub tokens, JWTs, Luhn-validated credit cards, US SSNs, Indian PAN & Aadhaar, and email addresses.
-- **Prompt Injection & Jailbreak Firewall (`src/engine/injection.ts`)**
-  Strips zero-width obfuscation characters and scores instruction overrides, system-prompt extraction, jailbreak modes, and data exfiltration attempts.
-- **Agent Tool-Call & SSRF Guard (`src/engine/toolPolicy.ts`)**
-  Enforces per-organization tool allowlists/denylists and blocks destructive SQL (`DROP TABLE`, `UNION SELECT`), shell RCE patterns, and SSRF targets (`169.254.169.254`, `127.0.0.1`, private CIDRs, `file://`).
-- **Tamper-Evident SHA-256 Audit Chain (`src/db/audit.ts`)**
-  Every inspection, policy update, API key lifecycle event, and login is chained with `SHA-256(prev_hash + canonical_payload)` and verifiable via `POST /api/audit/verify` or the console UI.
-- **Zero-Trust Security Posture (`src/server/security.ts`)**
-  - `scrypt` salted password hashing with `crypto.timingSafeEqual`
-  - `HttpOnly; SameSite=Strict` session cookies + `X-CSRF-Token` verification
-  - Brute-force login lockout & Role-Based Access Control (`admin`, `security_analyst`, `developer`, `viewer`)
-  - Prototype-pollution stripping, strict CSP (`script-src 'self'`), `X-Frame-Options: DENY`, and parameterized SQLite queries (`node:sqlite` WAL mode)
-  - Zero third-party runtime dependencies (minimal supply-chain attack surface)
+| Engine | What It Detects & Enforces | Default Action | Source |
+|---|---|---|---|
+| **Secret & PII DLP** | PEM Private Keys, AWS Keys (`AKIA`/`ASIA`), OpenAI/Stripe/GitHub tokens, JWTs, Luhn-verified Credit Cards, US SSN, Indian PAN & Aadhaar, Emails | `redact` (configurable: `block` / `redact` / `audit`) | [`src/engine/dlp.ts`](./src/engine/dlp.ts) |
+| **Injection Firewall** | Instruction overrides, role spoofing, system-prompt extraction, DAN/jailbreak modes, markdown/URL exfiltration, base64 evasion, zero-width obfuscation | `block` when `riskScore >= 65` | [`src/engine/injection.ts`](./src/engine/injection.ts) |
+| **Tool-Call Guard** | Tool allowlist/denylist, `DROP`/`TRUNCATE`/`UNION SELECT` SQLi, shell RCE (`rm -rf`, `curl \| sh`, backticks), SSRF (`169.254.169.254`, `127.0.0.1`, `10.0.0.0/8`, `file://`) | `block` (`403`) | [`src/engine/toolPolicy.ts`](./src/engine/toolPolicy.ts) |
+| **Rate & Budget Guard** | Per-key sliding-window RPM limit + per-key daily token budget persisted in SQLite | `429 Too Many Requests` | [`src/engine/rateLimiter.ts`](./src/engine/rateLimiter.ts) |
+
+---
+
+## Request & Response Examples
+
+### 1. Automatic Secret & PII Redaction (`200 OK`)
+
+```bash
+curl -X POST http://127.0.0.1:8787/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ag_live_YOUR_KEY" \
+  -d '{
+    "model": "gpt-4o-mini",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Summarize ticket for PAN ABCDE1234F and AWS key AKIAIOSFODNN7EXAMPLE"
+      }
+    ]
+  }'
+```
+
+**Gateway Response** (secrets never reach the upstream model):
+```json
+{
+  "object": "chat.completion",
+  "model": "gpt-4o-mini",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "[AegisGate Verified Response | Model: gpt-4o-mini]\nProcessed sanitized prompt safely (2 sensitive item(s) redacted before inference)."
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "aegis_meta": {
+    "decision": "redact",
+    "risk_score": 90,
+    "redacted_items": 2,
+    "upstream": "aegis-local-sandbox"
+  }
+}
+```
+
+### 2. Prompt Injection or SSRF Tool-Call Blocked (`403 Forbidden`)
+
+```json
+{
+  "error": {
+    "message": "Prompt injection risk score (100) exceeded policy threshold (65)",
+    "type": "policy_violation",
+    "risk_score": 100,
+    "audit_id": "9f2c..."
+  }
+}
+```
+
+---
+
+## Zero-Trust Security Model
+
+- **Authentication & Sessions**: `scrypt` salted password hashing + `crypto.timingSafeEqual`, `HttpOnly; SameSite=Strict` session cookies, brute-force account lockout.
+- **CSRF & XSS Defense**: Cryptographic `X-CSRF-Token` required on all state-changing routes; strict `Content-Security-Policy` (`script-src 'self'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`.
+- **Input & Storage Hardening**: Prototype-pollution key stripping (`__proto__`, `constructor`, `prototype`), 256 KB body limit, parameterized `node:sqlite` queries, and path-traversal-proof static serving.
+- **Cryptographic Audit Chain**: Every row in `audit_logs` hashes `prev_hash` + canonical event payload via `SHA-256`. Any direct database modification breaks the chain and is flagged immediately by `POST /api/audit/verify`.
 
 ---
 
 ## Quick Start
 
-### 1. Run Automated Security & Integration Tests
-```bash
-npm test
-```
+> [!NOTE]
+> Requires **Node.js 24+** (uses built-in native TypeScript execution and `node:sqlite` with zero `npm install` needed).
 
-### 2. Start the Gateway & Security Console
 ```bash
+# 1. Clone the repository
+git clone https://github.com/zayeralam/aegisgate.git
+cd aegisgate
+
+# 2. Run the security & integration test suite
+npm test
+
+# 3. Start the gateway and security console
 npm start
 ```
-Open `http://127.0.0.1:8787` and sign in with the bootstrap admin credentials:
+
+Open **`http://127.0.0.1:8787`** and sign in with the bootstrap admin account:
 - **Email**: `admin@aegisgate.local`
-- **Password**: `AegisAdmin!2026` *(override with `AEGIS_ADMIN_PASSWORD`)*
-
-### 3. Invoke the OpenAI-Compatible Gateway
-Create or copy your `ag_live_...` API key from the **API Keys** tab (or terminal output on first boot), then call:
-
-```bash
-curl -X POST http://127.0.0.1:8787/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer ag_live_YOUR_KEY_HERE" \
-  -d '{
-    "model": "gpt-4o-mini",
-    "messages": [
-      {"role": "user", "content": "Summarize ticket for PAN ABCDE1234F and AWS key AKIAIOSFODNN7EXAMPLE"}
-    ]
-  }'
-```
-
-Under the default `redact` policy, sensitive tokens are replaced with `[REDACTED:TYPE:N]` before inference and logged to the SHA-256 audit chain.
+- **Password**: `AegisAdmin!2026` *(set `AEGIS_ADMIN_PASSWORD` in production)*
 
 ---
 
