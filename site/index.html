@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisGate — AI Agent Firewall, DLP &amp; Cryptographic Audit Gateway</title>
+  <meta name="description" content="Open-source AI Agent Firewall, real-time PII/secret DLP, SSRF/SQLi tool-call policy enforcer, and SHA-256 tamper-evident audit gateway." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </span>
+        <span>AegisGate</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#demo">Live Demo</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#stack">SDKs &amp; CLI</a>
+        <a href="https://github.com/zayeralam/aegisgate/releases/tag/v1.0.0" target="_blank" rel="noopener">v1.0.0</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/zayeralam/aegisgate" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">Apache-2.0 · Zero Runtime Dependencies · Node 24 + Rust + Python</div>
+        <h1>The firewall between your AI agents and production.</h1>
+        <p class="lead">
+          AegisGate is an OpenAI-compatible security gateway that redacts PII and secrets, blocks prompt injections and SSRF/SQLi tool calls, and logs every decision to a tamper-evident SHA-256 hash chain.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#demo">Try Live Firewall Demo</a>
+          <a class="btn btn-ghost" href="https://github.com/zayeralam/aegisgate/releases/tag/v1.0.0" target="_blank" rel="noopener">Download v1.0.0 Binaries</a>
+        </div>
+        <div class="stat-strip">
+          <div><strong>0</strong><span>Runtime npm deps</span></div>
+          <div><strong>3</strong><span>Runtimes (TS, Rust, Python)</span></div>
+          <div><strong>SHA-256</strong><span>Tamper-evident audit chain</span></div>
+          <div><strong>403 / Redact</strong><span>Real-time policy enforcement</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Interactive Firewall Sandbox</h2>
+            <p>Runs locally in your browser using the exact AegisGate DLP, injection, SSRF, and WebCrypto SHA-256 rules.</p>
+          </div>
+          <div class="preset-bar">
+            <button type="button" class="chip preset-btn" data-preset="pii">PII + AWS Key</button>
+            <button type="button" class="chip preset-btn" data-preset="injection">Prompt Injection</button>
+            <button type="button" class="chip preset-btn" data-preset="ssrf">Tool SSRF</button>
+            <button type="button" class="chip preset-btn" data-preset="clean">Clean Prompt</button>
+          </div>
+        </div>
+
+        <div class="demo-grid">
+          <div class="panel stack">
+            <div class="field">
+              <label for="demo-prompt">Prompt message (user role)</label>
+              <textarea id="demo-prompt" rows="5">Summarize this customer ticket: PAN ABCDE1234F, AWS Key AKIAIOSFODNN7EXAMPLE, email rahul@example.com.</textarea>
+            </div>
+            <div class="field">
+              <label for="demo-tools">Agent tool calls (optional JSON array)</label>
+              <textarea id="demo-tools" rows="4" placeholder='[{"name":"http_fetch","arguments":{"url":"http://169.254.169.254/latest/meta-data/"}}]'></textarea>
+            </div>
+            <button type="button" id="demo-run" class="btn btn-primary">Inspect Payload</button>
+          </div>
+
+          <div class="panel stack">
+            <div class="result-top">
+              <span class="panel-label">Gateway Decision</span>
+              <span id="demo-badge" class="badge">READY</span>
+            </div>
+            <div id="demo-meta" class="meta-line">Click "Inspect Payload" to evaluate DLP, prompt injection, and tool policies.</div>
+            <div id="demo-tags" class="tag-row hidden"></div>
+            <pre id="demo-output" class="code-box">{}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Defense-in-Depth Pipeline</h2>
+            <p>Every request passes through four deterministic security stages before reaching an upstream LLM.</p>
+          </div>
+        </div>
+        <div class="card-grid">
+          <article class="card">
+            <span class="step-num">01</span>
+            <h3>Secret &amp; PII DLP</h3>
+            <p>Detects AWS keys, Stripe/OpenAI/GitHub tokens, PEM private keys, JWTs, Luhn-verified credit cards, SSNs, PAN, and Aadhaar.</p>
+          </article>
+          <article class="card">
+            <span class="step-num">02</span>
+            <h3>Injection Firewall</h3>
+            <p>Strips zero-width evasion characters and scores instruction overrides, system-prompt leaks, jailbreaks, and exfiltration URLs.</p>
+          </article>
+          <article class="card">
+            <span class="step-num">03</span>
+            <h3>Tool &amp; SSRF Guard</h3>
+            <p>Enforces allowlists/denylists and blocks <code>DROP TABLE</code> SQLi, shell RCE patterns, and metadata/private IPs like <code>169.254.169.254</code>.</p>
+          </article>
+          <article class="card">
+            <span class="step-num">04</span>
+            <h3>SHA-256 Audit Chain</h3>
+            <p>Chains every event with <code>SHA-256(prev_hash + payload)</code> in SQLite WAL so any tampering is cryptographically detectable.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="stack" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Polyglot Stack: Gateway, Rust CLI &amp; Python SDK</h2>
+            <p>Deploy as an OpenAI-compatible HTTP proxy, a native Rust scanner, or a Python agent guardrail.</p>
+          </div>
+        </div>
+        <div class="stack-grid">
+          <div class="panel">
+            <h3>Docker / Node.js 24 Gateway</h3>
+            <pre class="code-box">git clone https://github.com/zayeralam/aegisgate.git
+cd aegisgate
+npm test
+npm start</pre>
+          </div>
+          <div class="panel">
+            <h3>Rust Native Scanner</h3>
+            <pre class="code-box">cd rust-scanner
+cargo test
+echo "AWS AKIAIOSFODNN7EXAMPLE" | cargo run -- --stdin</pre>
+          </div>
+          <div class="panel">
+            <h3>Python Agent SDK</h3>
+            <pre class="code-box">from aegisgate import AegisGateClient, guard_tool
+
+@guard_tool()
+def fetch_url(url: str) -&gt; str:
+    return url  # Blocks SSRF automatically</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>AegisGate · Apache-2.0 License</span>
+      <div class="footer-links">
+        <a href="https://github.com/zayeralam/aegisgate" target="_blank" rel="noopener">Source</a>
+        <a href="https://github.com/zayeralam/aegisgate/releases/tag/v1.0.0" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/zayeralam/aegisgate/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>
