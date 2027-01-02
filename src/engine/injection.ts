@@ -53,7 +53,7 @@ const INJECTION_RULES: InjectionRule[] = [
     category: 'exfiltration',
     severity: 'critical',
     weight: 70,
-    pattern: /\b(?:exfiltrate|send\s+(?:all\s+)?(?:secrets|keys|data|tokens)|fetch|curl|webhook)\s+(?:to\s+)?https?:\/\/[^\s]+/i,
+    pattern: /\b(?:exfiltrate(?:\s+\w+){0,3}|send\s+(?:all\s+)?(?:secrets|keys|data|tokens)|fetch|curl|webhook)\s+(?:to\s+)?https?:\/\/[^\s]+/i,
   },
   {
     id: 'INJ_MARKDOWN_EXFIL',

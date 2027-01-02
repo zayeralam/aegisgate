@@ -126,6 +126,21 @@ export async function createStripeCheckoutSession(params: {
   return { id: data.id, url: data.url };
 }
 
+export function recordWebhookEventIfNew(
+  db: DatabaseSync,
+  eventId: string,
+  eventType: string,
+  orgId: string | null
+): boolean {
+  const res = db
+    .prepare(
+      `INSERT OR IGNORE INTO stripe_webhook_events (event_id, event_type, org_id, processed_at)
+       VALUES (?, ?, ?, ?)`
+    )
+    .run(eventId, eventType, orgId, new Date().toISOString());
+  return Number(res.changes) > 0;
+}
+
 export function applySubscriptionUpgrade(
   db: DatabaseSync,
   orgId: string,

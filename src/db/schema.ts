@@ -116,6 +116,30 @@ export function openDatabase(dbPath: string): DatabaseSync {
 
     CREATE INDEX IF NOT EXISTS idx_audit_org_seq ON audit_logs(org_id, seq DESC);
     CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+
+    CREATE TABLE IF NOT EXISTS audit_checkpoints (
+      id TEXT PRIMARY KEY,
+      org_id TEXT NOT NULL REFERENCES orgs(id) ON DELETE CASCADE,
+      seq_through INTEGER NOT NULL,
+      total_entries INTEGER NOT NULL,
+      head_hash TEXT NOT NULL,
+      signature TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS rate_limit_windows (
+      bucket_key TEXT NOT NULL,
+      window_minute INTEGER NOT NULL,
+      request_count INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (bucket_key, window_minute)
+    );
+
+    CREATE TABLE IF NOT EXISTS stripe_webhook_events (
+      event_id TEXT PRIMARY KEY,
+      event_type TEXT NOT NULL,
+      org_id TEXT,
+      processed_at TEXT NOT NULL
+    );
   `);
   return db;
 }

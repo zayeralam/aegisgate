@@ -2,18 +2,20 @@ import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
 import type { AppConfig } from '../config.ts';
-import { appendAuditLog, verifyAuditChain, type AuditLogRow } from '../db/audit.ts';
+import { appendAuditLog, createSignedCheckpoint, verifyAuditChain, type AuditLogRow } from '../db/audit.ts';
 import type { DlpMode, PolicyRecord } from '../db/schema.ts';
 import { estimateTokens, inspectAndExecuteGateway, type ChatMessage } from '../engine/gateway.ts';
-import { checkAndRecordTokenUsage, SlidingWindowRateLimiter } from '../engine/rateLimiter.ts';
-import { isUnsafeSsrfUrl, type ToolCallInput } from '../engine/toolPolicy.ts';
+import { checkAndRecordTokenUsage, SharedRateLimiter } from '../engine/rateLimiter.ts';
+import { validateDestinationUrlWithDns, type ToolCallInput } from '../engine/toolPolicy.ts';
 import {
   applySubscriptionUpgrade,
   createStripeCheckoutSession,
   PLANS,
+  recordWebhookEventIfNew,
   verifyStripeWebhookSignature,
   type PlanTier,
 } from './billing.ts';
+import { logStructured } from './logger.ts';
 import {
   authenticateSession,
   createSession,
@@ -27,7 +29,7 @@ import {
   verifyPassword,
 } from './security.ts';
 
-const rateLimiter = new SlidingWindowRateLimiter();
+const rateLimiter = new SharedRateLimiter();
 
 function parseMessages(raw: unknown): ChatMessage[] | null {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > 50) return null;
@@ -95,7 +97,17 @@ export async function handleApiRequest(
     return true;
   }
 
-  // Stripe Webhook (verified via raw-body HMAC-SHA256 Stripe-Signature)
+  if (method === 'GET' && pathname === '/api/ready') {
+    try {
+      db.prepare('SELECT 1 AS ok').get();
+      sendJson(res, 200, { ready: true, db: 'sqlite-wal' });
+    } catch {
+      sendJson(res, 503, { ready: false, error: 'Database unavailable' });
+    }
+    return true;
+  }
+
+  // Stripe Webhook (verified via raw-body HMAC-SHA256 Stripe-Signature + idempotency table)
   if (method === 'POST' && pathname === '/api/billing/webhook') {
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET ?? '';
     if (!webhookSecret) {
@@ -108,25 +120,42 @@ export async function handleApiRequest(
       sendJson(res, 400, { error: 'Invalid Stripe webhook signature' });
       return true;
     }
-    let event: { type?: string; data?: { object?: { id?: string; client_reference_id?: string; metadata?: Record<string, string> } } };
+    let event: {
+      id?: string;
+      type?: string;
+      data?: { object?: { id?: string; client_reference_id?: string; metadata?: Record<string, string> } };
+    };
     try {
       event = JSON.parse(rawBody);
     } catch {
       sendJson(res, 400, { error: 'Invalid webhook JSON' });
       return true;
     }
-    if (event.type === 'checkout.session.completed') {
-      const sessionObj = event.data?.object;
-      const orgId = sessionObj?.metadata?.org_id ?? sessionObj?.client_reference_id;
+    const eventId = typeof event.id === 'string' && event.id.trim() ? event.id.trim() : '';
+    const eventType = typeof event.type === 'string' ? event.type : 'unknown';
+    const sessionObj = event.data?.object;
+    const orgId = sessionObj?.metadata?.org_id ?? sessionObj?.client_reference_id ?? null;
+
+    if (eventId && !recordWebhookEventIfNew(db, eventId, eventType, orgId)) {
+      sendJson(res, 200, { received: true, duplicate: true });
+      return true;
+    }
+
+    if (eventType === 'checkout.session.completed' && orgId) {
       const plan = sessionObj?.metadata?.plan as PlanTier | undefined;
-      if (orgId && (plan === 'pro' || plan === 'enterprise')) {
+      if (plan === 'pro' || plan === 'enterprise') {
         const orgExists = db.prepare('SELECT id FROM orgs WHERE id = ?').get(orgId);
         if (orgExists) {
           applySubscriptionUpgrade(db, orgId, plan, 'stripe-webhook', sessionObj?.id ?? 'stripe');
         }
       }
+    } else if (eventType === 'customer.subscription.deleted' && orgId) {
+      const orgExists = db.prepare('SELECT id FROM orgs WHERE id = ?').get(orgId);
+      if (orgExists) {
+        applySubscriptionUpgrade(db, orgId, 'starter', 'stripe-webhook', sessionObj?.id ?? 'stripe-cancel');
+      }
     }
-    sendJson(res, 200, { received: true });
+    sendJson(res, 200, { received: true, duplicate: false });
     return true;
   }
 
@@ -259,10 +288,17 @@ export async function handleApiRequest(
       return true;
     }
 
-    const rpm = rateLimiter.checkAndConsume(keyRow.id, keyRow.rpm_limit);
+    const rpm = rateLimiter.checkAndConsume(db, `key:${keyRow.id}`, keyRow.rpm_limit);
     if (!rpm.allowed) {
       res.setHeader('Retry-After', String(rpm.retryAfterSec));
-      sendJson(res, 429, { error: { message: 'Rate limit exceeded', type: 'rate_limit_error' } });
+      sendJson(res, 429, { error: { message: 'API key rate limit exceeded', type: 'rate_limit_error' } });
+      return true;
+    }
+
+    const orgRpm = rateLimiter.checkAndConsume(db, `org:${keyRow.org_id}`, Math.max(keyRow.rpm_limit * 5, 300));
+    if (!orgRpm.allowed) {
+      res.setHeader('Retry-After', String(orgRpm.retryAfterSec));
+      sendJson(res, 429, { error: { message: 'Organization rate limit exceeded', type: 'rate_limit_error' } });
       return true;
     }
 
@@ -290,13 +326,28 @@ export async function handleApiRequest(
     const policy = getPolicy(db, keyRow.org_id);
     const toolCalls = parseToolCalls(body.tool_calls);
 
+    const correlationId =
+      typeof req.headers['x-request-id'] === 'string' && req.headers['x-request-id'].trim()
+        ? req.headers['x-request-id'].trim().slice(0, 64)
+        : crypto.randomUUID();
+    res.setHeader('X-Request-Id', correlationId);
+
     const result = await inspectAndExecuteGateway(
       db,
       policy,
       { type: 'api_key', id: keyRow.id },
       { model, messages, tool_calls: toolCalls },
-      config.upstreamTimeoutMs
+      { upstreamTimeoutMs: config.upstreamTimeoutMs, correlationId }
     );
+
+    logStructured({
+      level: result.decision === 'block' ? 'warn' : 'info',
+      event: 'gateway.completions',
+      correlationId,
+      orgId: keyRow.org_id,
+      decision: result.decision,
+      riskScore: result.riskScore,
+    });
 
     if (result.decision === 'block') {
       sendJson(res, 403, {
@@ -476,7 +527,7 @@ export async function handleApiRequest(
       .prepare('SELECT COUNT(*) AS cnt FROM api_keys WHERE org_id = ? AND revoked_at IS NULL')
       .get(user.orgId) as { cnt: number };
 
-    const chain = verifyAuditChain(db, user.orgId);
+    const chain = verifyAuditChain(db, user.orgId, process.env.CIPHRA_AUDIT_SIGNING_SECRET);
 
     sendJson(res, 200, {
       stats: {
@@ -542,9 +593,9 @@ export async function handleApiRequest(
       if (body.upstream_url === null || body.upstream_url === '') {
         upstreamUrl = null;
       } else if (typeof body.upstream_url === 'string') {
-        const ssrfErr = isUnsafeSsrfUrl(body.upstream_url.trim());
-        if (ssrfErr) {
-          sendJson(res, 400, { error: `Invalid upstream_url: ${ssrfErr}` });
+        const destCheck = await validateDestinationUrlWithDns(body.upstream_url.trim());
+        if (!destCheck.safe) {
+          sendJson(res, 400, { error: `Invalid upstream_url: ${destCheck.reason}` });
           return true;
         }
         upstreamUrl = body.upstream_url.trim();
@@ -733,8 +784,30 @@ export async function handleApiRequest(
     return true;
   }
 
+  if (method === 'POST' && pathname === '/api/audit/checkpoint') {
+    if (!hasRole(user, ['admin', 'security_analyst'])) {
+      sendJson(res, 403, { error: 'Insufficient permissions (admin or security_analyst required)' });
+      return true;
+    }
+    const secret = process.env.CIPHRA_AUDIT_SIGNING_SECRET ?? '';
+    const cp = createSignedCheckpoint(db, user.orgId, secret, process.env.CIPHRA_CHECKPOINT_ANCHOR_PATH);
+    appendAuditLog(db, {
+      orgId: user.orgId,
+      actorType: 'user',
+      actorId: user.userId,
+      eventType: 'audit.checkpoint',
+      action: 'POST /api/audit/checkpoint',
+      decision: 'info',
+      riskScore: 0,
+      findings: [],
+      metadata: { checkpointId: cp.id, seqThrough: cp.seq_through },
+    });
+    sendJson(res, 201, { checkpoint: cp });
+    return true;
+  }
+
   if (method === 'POST' && pathname === '/api/audit/verify') {
-    const result = verifyAuditChain(db, user.orgId);
+    const result = verifyAuditChain(db, user.orgId, process.env.CIPHRA_AUDIT_SIGNING_SECRET);
     appendAuditLog(db, {
       orgId: user.orgId,
       actorType: 'user',
@@ -744,7 +817,7 @@ export async function handleApiRequest(
       decision: result.valid ? 'info' : 'block',
       riskScore: result.valid ? 0 : 100,
       findings: result.valid ? [] : [{ reason: result.reason, brokenAtSeq: result.brokenAtSeq }],
-      metadata: { totalEntries: result.totalEntries, valid: result.valid },
+      metadata: { totalEntries: result.totalEntries, valid: result.valid, checkpointVerified: result.checkpointVerified },
     });
     sendJson(res, 200, result);
     return true;
@@ -816,7 +889,10 @@ export async function handleApiRequest(
       policy,
       { type: 'user', id: user.userId },
       { model, messages, tool_calls: toolCalls },
-      config.upstreamTimeoutMs
+      {
+        upstreamTimeoutMs: config.upstreamTimeoutMs,
+        simulateOnly: Boolean(body.simulateOnly),
+      }
     );
     sendJson(res, 200, result);
     return true;

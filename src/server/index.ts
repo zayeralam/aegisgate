@@ -7,6 +7,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { loadConfig, type AppConfig } from '../config.ts';
 import { appendAuditLog } from '../db/audit.ts';
 import { openDatabase } from '../db/schema.ts';
+import { logStructured } from './logger.ts';
 import { handleApiRequest } from './routes.ts';
 import { applySecurityHeaders, hashPassword, sendJson, sha256Hex } from './security.ts';
 
@@ -113,12 +114,28 @@ export function createAppServer(customConfig?: Partial<AppConfig>): {
   const seedInfo = seedDefaultTenant(db);
 
   const server = http.createServer(async (req, res) => {
+    const startMs = Date.now();
+    const requestId =
+      typeof req.headers['x-request-id'] === 'string' && req.headers['x-request-id'].trim()
+        ? req.headers['x-request-id'].trim().slice(0, 64)
+        : crypto.randomUUID();
+    res.setHeader('X-Request-Id', requestId);
+
     try {
       const url = new URL(req.url ?? '/', `http://${req.headers.host ?? '127.0.0.1'}`);
       const pathname = decodeURIComponent(url.pathname);
 
       if (pathname.startsWith('/api/') || pathname.startsWith('/v1/')) {
         await handleApiRequest(req, res, db, config, pathname, url.searchParams);
+        logStructured({
+          level: res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
+          event: 'http.request',
+          correlationId: requestId,
+          method: req.method ?? 'GET',
+          path: pathname,
+          status: res.statusCode,
+          latencyMs: Date.now() - startMs,
+        });
         return;
       }
 

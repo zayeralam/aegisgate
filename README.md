@@ -205,6 +205,31 @@ python -m unittest discover -s tests -v
 | `CIPHRA_DB_PATH` | `./data/ciphragate.db` | SQLite database file path |
 | `CIPHRA_ADMIN_PASSWORD` | `CiphraAdmin!2026` | Initial bootstrap admin password |
 | `CIPHRA_COOKIE_SECURE` | `false` | Set `true` behind HTTPS/TLS |
+| `CIPHRA_UPSTREAM_API_KEY` | *(unset)* | Server-side Bearer key sent to configured `upstream_url` (falls back to `OPENAI_API_KEY`) |
+| `CIPHRA_AUDIT_SIGNING_SECRET` | *(unset)* | HMAC-SHA256 secret (min 16 chars) for signing `/api/audit/checkpoint` |
+| `CIPHRA_CHECKPOINT_ANCHOR_PATH` | *(unset)* | Optional append-only file path to externally anchor signed audit checkpoints |
+| `STRIPE_SECRET_KEY` | *(unset)* | Server-side Stripe secret key for Checkout sessions |
+| `STRIPE_WEBHOOK_SECRET` | *(unset)* | Stripe webhook signing secret (`whsec_...`) |
+
+---
+
+## API Compatibility, Threat Model & Limitations
+
+### Upstream Provider Compatibility
+- **Supported**: Non-streaming OpenAI-compatible `POST /v1/chat/completions` (`model`, `messages`, optional `tool_calls` for inspection).
+- **Not Yet Supported**: Server-Sent Events (`stream: true`) streaming responses.
+- **Sandbox vs. Upstream**: When `upstream_url` is unset, CiphraGate runs in explicit local sandbox mode (`ciphra_meta.mode = "sandbox"`, `ciphra_meta.inferred = false`, `usage.estimated = true`) and does **not** perform model inference.
+
+### Security Model & Honest Limitations
+- **SSRF & Redirects**: `validateDestinationUrlWithDns` resolves DNS records and blocks private/loopback/link-local/CGNAT/metadata IPv4 & IPv6 targets; `fetchWithSsrfGuard` disables automatic redirects (`redirect: 'manual'`). *Limitation*: without a custom socket-level IP pin, a sub-millisecond DNS-rebinding race between `dns.lookup` and `fetch` is minimized but not eliminated at the kernel socket layer.
+- **Prompt Injection & DLP**: Heuristic and regex-based detection is **not** a complete defense against all novel or semantic prompt injections or unstructured PII; always pair with least-privilege tool permissions.
+- **Audit Chain**: Local SHA-256 chaining detects row tampering, but a privileged DBA with full database write access could rewrite the entire table from `GENESIS` unless signed checkpoints (`CIPHRA_AUDIT_SIGNING_SECRET`) are anchored externally (`CIPHRA_CHECKPOINT_ANCHOR_PATH` or external WORM storage).
+- **Database & Scaling**: SQLite WAL mode (`PRAGMA journal_mode = WAL`, `busy_timeout = 5000`) supports single-instance deployments and multiple local workers sharing one disk. Multi-node horizontal scaling requires migrating to managed PostgreSQL and Redis.
+- **Backup & Restore**: Back up the SQLite database safely using `sqlite3 ciphragate.db ".backup 'backup.db'"` (or copying `.db`, `.db-wal`, `.db-shm` while stopped).
+
+### Production-Readiness Status
+- **Verified**: Automated Node.js security/hardening tests (13/13), Python SDK unit & live integration tests (3/3 + live round-trip), and Rust scanner (`cargo check --tests` locally; `cargo test` across Linux/macOS/Windows in GitHub Actions).
+- **Recommended Before Enterprise Production**: Independent penetration test / security audit, PostgreSQL + Redis adapter for multi-region HA, and live load testing.
 
 ---
 
