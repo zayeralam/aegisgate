@@ -159,6 +159,23 @@ test('End-to-end HTTP security: Auth, CSRF, Gateway DLP/Block, Headers, Traversa
     assert.equal(verifyData.valid, true);
     assert.ok(verifyData.totalEntries >= 4);
 
+    // 7.5. SOC 2 Compliance Evidence Export (JSON + CSV)
+    const exportJsonRes = await fetch(`${base}/api/audit/export?format=json`, {
+      headers: { Cookie: sessionCookie },
+    });
+    assert.equal(exportJsonRes.status, 200);
+    const exportJson = (await exportJsonRes.json()) as { chainIntegrity: { valid: boolean }; entries: unknown[] };
+    assert.equal(exportJson.chainIntegrity.valid, true);
+    assert.ok(exportJson.entries.length >= 4);
+
+    const exportCsvRes = await fetch(`${base}/api/audit/export?format=csv`, {
+      headers: { Cookie: sessionCookie },
+    });
+    assert.equal(exportCsvRes.status, 200);
+    assert.ok((exportCsvRes.headers.get('content-type') ?? '').includes('text/csv'));
+    const csvText = await exportCsvRes.text();
+    assert.ok(csvText.startsWith('seq,id,event_type,'));
+
     // Simulate attacker tampering directly in SQLite
     db.prepare("UPDATE audit_logs SET decision = 'allow' WHERE decision = 'block'").run();
     const tampered = verifyAuditChain(db, user.orgId);

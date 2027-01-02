@@ -68,12 +68,25 @@ function getPolicy(db: DatabaseSync, orgId: string): PolicyRecord {
   return row;
 }
 
+function csvCell(value: unknown): string {
+  let str = String(value ?? '');
+  // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR)
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
 export async function handleApiRequest(
   req: IncomingMessage,
   res: ServerResponse,
   db: DatabaseSync,
   config: AppConfig,
-  pathname: string
+  pathname: string,
+  searchParams?: URLSearchParams
 ): Promise<boolean> {
   const method = req.method ?? 'GET';
 
@@ -657,6 +670,52 @@ export async function handleApiRequest(
     });
 
     sendJson(res, 200, { ok: true });
+    return true;
+  }
+
+  if (method === 'GET' && pathname === '/api/audit/export') {
+    const format = searchParams?.get('format') === 'csv' ? 'csv' : 'json';
+    const rows = db
+      .prepare('SELECT * FROM audit_logs WHERE org_id = ? ORDER BY seq ASC')
+      .all(user.orgId) as unknown as AuditLogRow[];
+    const integrity = verifyAuditChain(db, user.orgId);
+
+    if (format === 'csv') {
+      const header = ['seq', 'id', 'event_type', 'actor_type', 'action', 'decision', 'risk_score', 'prev_hash', 'entry_hash', 'created_at'].join(',');
+      const lines = rows.map((r) =>
+        [r.seq, r.id, r.event_type, r.actor_type, r.action, r.decision, r.risk_score, r.prev_hash, r.entry_hash, r.created_at]
+          .map(csvCell)
+          .join(',')
+      );
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="ciphragate-audit-evidence.csv"');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.end([header, ...lines].join('\n'));
+      return true;
+    }
+
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="ciphragate-audit-evidence.json"');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.end(
+      JSON.stringify(
+        {
+          exportedAt: new Date().toISOString(),
+          orgId: user.orgId,
+          chainIntegrity: integrity,
+          totalEntries: rows.length,
+          entries: rows.map((r) => ({
+            ...r,
+            findings: JSON.parse(r.findings_json),
+            metadata: JSON.parse(r.metadata_json),
+          })),
+        },
+        null,
+        2
+      )
+    );
     return true;
   }
 

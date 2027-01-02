@@ -299,7 +299,11 @@
             <h2>Cryptographic Audit Chain</h2>
             <p class="view-desc">Immutable SHA-256 hash-chained log of every gateway inspection and admin action.</p>
           </div>
-          <button id="verify-chain-btn" class="btn btn-primary btn-sm">Verify SHA-256 Chain</button>
+          <div class="chip-group">
+            <a href="/api/audit/export?format=json" class="btn btn-ghost btn-sm" download>Export JSON Proof</a>
+            <a href="/api/audit/export?format=csv" class="btn btn-ghost btn-sm" download>Export CSV</a>
+            <button id="verify-chain-btn" class="btn btn-primary btn-sm">Verify SHA-256 Chain</button>
+          </div>
         </header>
 
         <div id="chain-verify-banner" class="notice hidden"></div>

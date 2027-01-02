@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: ciphragate
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: CIPHRA_PORT
+        value: "8787"
+      - key: CIPHRA_HOST
+        value: "0.0.0.0"
+      - key: CIPHRA_COOKIE_SECURE
+        value: "true"
+      - key: CIPHRA_DB_PATH
+        value: "/app/data/ciphragate.db"
+      - key: CIPHRA_ADMIN_PASSWORD
+        generateValue: true
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+    disk:
+      name: ciphragate-data
+      mountPath: /app/data
+      sizeGB: 1

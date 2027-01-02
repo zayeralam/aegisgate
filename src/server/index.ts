@@ -118,7 +118,7 @@ export function createAppServer(customConfig?: Partial<AppConfig>): {
       const pathname = decodeURIComponent(url.pathname);
 
       if (pathname.startsWith('/api/') || pathname.startsWith('/v1/')) {
-        await handleApiRequest(req, res, db, config, pathname);
+        await handleApiRequest(req, res, db, config, pathname, url.searchParams);
         return;
       }
 
