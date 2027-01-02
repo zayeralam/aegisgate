@@ -189,6 +189,74 @@ def fetch_url(url: str) -&gt; str:
         </div>
       </div>
     </section>
+
+    <section id="compare" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Honest Comparison &amp; Verifiable Evidence</h2>
+            <p>Built for teams that want inspectable, zero-dependency security controls without heavy infrastructure.</p>
+          </div>
+        </div>
+
+        <div class="panel table-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>Direct LLM API</th>
+                <th>General Routing Proxies</th>
+                <th>CiphraGate</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Runtime dependencies</td>
+                <td>SDK-dependent</td>
+                <td>Heavy Python / Redis / Presidio stack</td>
+                <td><strong>0 runtime npm deps</strong> (Node 24+ built-ins)</td>
+              </tr>
+              <tr>
+                <td>DNS-resolving SSRF &amp; redirect guard</td>
+                <td>None</td>
+                <td>Usually URL-string only or absent</td>
+                <td><strong>DNS + CIDR + <code>redirect: 'manual'</code></strong></td>
+              </tr>
+              <tr>
+                <td>PII &amp; secret DLP (<code>audit</code>/<code>redact</code>/<code>block</code>)</td>
+                <td>None</td>
+                <td>Plugin / external service</td>
+                <td><strong>Built-in Luhn + secret/PII redaction</strong></td>
+              </tr>
+              <tr>
+                <td>Audit integrity</td>
+                <td>Provider logs</td>
+                <td>Mutable DB / JSON logs</td>
+                <td><strong>SHA-256 hash chain + HMAC checkpoints</strong></td>
+              </tr>
+              <tr>
+                <td>Streaming SSE (<code>stream: true</code>)</td>
+                <td>Yes</td>
+                <td>Yes</td>
+                <td>Not yet supported (non-streaming only)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cta-banner">
+          <div>
+            <h3>Become a Design Partner</h3>
+            <p>Deploying AI agents in production? Test CiphraGate with direct founder engineering support and shape the roadmap.</p>
+          </div>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/zayeralam/ciphragate/issues/new?template=design_partner.md" target="_blank" rel="noopener">Apply as Design Partner</a>
+            <a class="btn btn-ghost" href="mailto:zayeralam09@gmail.com?subject=CiphraGate%20Design%20Partner">Email Founder</a>
+            <a class="btn btn-ghost" href="https://github.com/zayeralam/ciphragate/tree/main/tests" target="_blank" rel="noopener">Inspect Security Tests</a>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
