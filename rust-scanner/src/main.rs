@@ -1,5 +1,5 @@
 use std::io::{self, Read};
-use aegis_scanner::scan_text;
+use ciphra_scanner::scan_text;
 
 fn json_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);

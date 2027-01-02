@@ -1,4 +1,4 @@
-//! AegisGate Rust DLP, Secret Scanner, and Prompt-Injection Risk Engine.
+//! CiphraGate Rust DLP, Secret Scanner, and Prompt-Injection Risk Engine.
 //! Zero external runtime dependencies for minimal supply-chain attack surface.
 
 #[derive(Debug, Clone, PartialEq, Eq)]

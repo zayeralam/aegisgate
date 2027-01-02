@@ -78,7 +78,7 @@ export async function handleApiRequest(
   const method = req.method ?? 'GET';
 
   if (method === 'GET' && pathname === '/api/health') {
-    sendJson(res, 200, { status: 'ok', service: 'aegisgate', version: '1.0.0' });
+    sendJson(res, 200, { status: 'ok', service: 'ciphragate', version: '1.0.0' });
     return true;
   }
 
@@ -141,7 +141,7 @@ export async function handleApiRequest(
     const now = new Date().toISOString();
     const slug = `${orgName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32)}-${orgId.slice(0, 6)}`;
     const { hash, salt } = hashPassword(password);
-    const initialApiKey = `ag_live_${crypto.randomBytes(24).toString('hex')}`;
+    const initialApiKey = `cg_live_${crypto.randomBytes(24).toString('hex')}`;
 
     db.exec('BEGIN IMMEDIATE');
     try {
@@ -189,7 +189,7 @@ export async function handleApiRequest(
 
     const session = createSession(db, { id: userId, org_id: orgId }, config.sessionTtlMs);
     const cookieFlags = [
-      `aegis_session=${encodeURIComponent(session.rawToken)}`,
+      `ciphra_session=${encodeURIComponent(session.rawToken)}`,
       'HttpOnly',
       'SameSite=Strict',
       'Path=/',
@@ -288,7 +288,7 @@ export async function handleApiRequest(
     if (result.decision === 'block') {
       sendJson(res, 403, {
         error: {
-          message: result.blockReason ?? 'Blocked by AegisGate security policy',
+          message: result.blockReason ?? 'Blocked by CiphraGate security policy',
           type: 'policy_violation',
           risk_score: result.riskScore,
           audit_id: result.auditId,
@@ -362,7 +362,7 @@ export async function handleApiRequest(
     db.prepare('UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = ?').run(user.id);
     const session = createSession(db, user, config.sessionTtlMs);
     const cookieFlags = [
-      `aegis_session=${encodeURIComponent(session.rawToken)}`,
+      `ciphra_session=${encodeURIComponent(session.rawToken)}`,
       'HttpOnly',
       'SameSite=Strict',
       'Path=/',
@@ -409,7 +409,7 @@ export async function handleApiRequest(
 
   if (method === 'POST' && pathname === '/api/auth/logout') {
     db.prepare('DELETE FROM sessions WHERE id = ?').run(user.sessionId);
-    res.setHeader('Set-Cookie', 'aegis_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
+    res.setHeader('Set-Cookie', 'ciphra_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
     appendAuditLog(db, {
       orgId: user.orgId,
       actorType: 'user',
@@ -598,7 +598,7 @@ export async function handleApiRequest(
         ? Math.max(1000, Math.min(50_000_000, Math.round(body.daily_token_limit)))
         : 250_000;
 
-    const rawKey = `ag_live_${crypto.randomBytes(24).toString('hex')}`;
+    const rawKey = `cg_live_${crypto.randomBytes(24).toString('hex')}`;
     const keyHash = sha256Hex(rawKey);
     const keyPrefix = rawKey.slice(0, 14);
     const id = crypto.randomUUID();

@@ -9,9 +9,9 @@ COPY public ./public
 RUN mkdir -p /app/data && chown -R node:node /app
 USER node
 
-ENV AEGIS_HOST=0.0.0.0
-ENV AEGIS_PORT=8787
-ENV AEGIS_DB_PATH=/app/data/aegisgate.db
+ENV CIPHRA_HOST=0.0.0.0
+ENV CIPHRA_PORT=8787
+ENV CIPHRA_DB_PATH=/app/data/ciphragate.db
 
 EXPOSE 8787
 

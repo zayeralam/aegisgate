@@ -105,7 +105,7 @@ export async function createStripeCheckoutSession(params: {
   form.set('line_items[0][price_data][currency]', 'usd');
   form.set('line_items[0][price_data][unit_amount]', String(planDef.priceMonthlyUsd * 100));
   form.set('line_items[0][price_data][recurring][interval]', 'month');
-  form.set('line_items[0][price_data][product_data][name]', `AegisGate ${planDef.name} (${params.orgName})`);
+  form.set('line_items[0][price_data][product_data][name]', `CiphraGate ${planDef.name} (${params.orgName})`);
 
   const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',

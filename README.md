@@ -1,12 +1,12 @@
 <div align="center">
 
-# AegisGate
+# CiphraGate
 
 **The Open-Source AI Agent Firewall, Real-Time DLP & Cryptographic Audit Gateway**
 
 Drop-in OpenAI-compatible proxy that stops PII/secret leaks, prompt injections, and SSRF/SQLi tool-call attacks before they reach your LLM — with a tamper-evident SHA-256 audit log for SOC 2 & enterprise compliance.
 
-[![CI](https://github.com/zayeralam/aegisgate/actions/workflows/ci.yml/badge.svg)](https://github.com/zayeralam/aegisgate/actions/workflows/ci.yml)
+[![CI](https://github.com/zayeralam/ciphragate/actions/workflows/ci.yml/badge.svg)](https://github.com/zayeralam/ciphragate/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 ![Node](https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2024_Edition-000000?logo=rust&logoColor=white)
@@ -20,7 +20,7 @@ Drop-in OpenAI-compatible proxy that stops PII/secret leaks, prompt injections, 
 
 ---
 
-## Why AegisGate?
+## Why CiphraGate?
 
 Every engineering team wants AI agents in production. **Every CISO blocks them** for four reasons:
 
@@ -29,13 +29,13 @@ Every engineering team wants AI agents in production. **Every CISO blocks them**
 3. **Dangerous Agent Tool Calls** — Compromised agents attempt `DROP TABLE`, `rm -rf`, or SSRF requests to `http://169.254.169.254/latest/meta-data/`.
 4. **No Compliance Trail** — Standard LLM proxies have mutable logs that fail SOC 2, HIPAA, EU AI Act, or DPDP audits.
 
-**AegisGate solves all four in one self-hostable gateway with zero third-party runtime dependencies.**
+**CiphraGate solves all four in one self-hostable gateway with zero third-party runtime dependencies.**
 
 ---
 
-## Unguarded LLM vs. AegisGate
+## Unguarded LLM vs. CiphraGate
 
-| Capability | Unguarded Direct LLM API | With AegisGate |
+| Capability | Unguarded Direct LLM API | With CiphraGate |
 |---|---|---|
 | **PII & API Key Leakage** | Raw secrets sent to external LLM | Redacted (`[REDACTED:AWS_ACCESS_KEY:1]`) or blocked (`403`) |
 | **Prompt Injection** | Passed straight to model | Multi-signal risk scoring + zero-width normalization |
@@ -49,7 +49,7 @@ Every engineering team wants AI agents in production. **Every CISO blocks them**
 
 ```mermaid
 flowchart LR
-  A["AI Agent / App"] -->|Bearer ag_live_...| B["Sliding-Window RPM & Token Budget"]
+  A["AI Agent / App"] -->|Bearer cg_live_...| B["Sliding-Window RPM & Token Budget"]
   B --> C["DLP Scanner (Luhn + Secrets + PII)"]
   C --> D["Prompt Injection Scorer"]
   D --> E["Tool-Call & SSRF / SQLi Guard"]
@@ -80,7 +80,7 @@ flowchart LR
 ```bash
 curl -X POST http://127.0.0.1:8787/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer ag_live_YOUR_KEY" \
+  -H "Authorization: Bearer cg_live_YOUR_KEY" \
   -d '{
     "model": "gpt-4o-mini",
     "messages": [
@@ -102,16 +102,16 @@ curl -X POST http://127.0.0.1:8787/v1/chat/completions \
       "index": 0,
       "message": {
         "role": "assistant",
-        "content": "[AegisGate Verified Response | Model: gpt-4o-mini]\nProcessed sanitized prompt safely (2 sensitive item(s) redacted before inference)."
+        "content": "[CiphraGate Verified Response | Model: gpt-4o-mini]\nProcessed sanitized prompt safely (2 sensitive item(s) redacted before inference)."
       },
       "finish_reason": "stop"
     }
   ],
-  "aegis_meta": {
+  "ciphra_meta": {
     "decision": "redact",
     "risk_score": 90,
     "redacted_items": 2,
-    "upstream": "aegis-local-sandbox"
+    "upstream": "ciphra-local-sandbox"
   }
 }
 ```
@@ -147,8 +147,8 @@ curl -X POST http://127.0.0.1:8787/v1/chat/completions \
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/zayeralam/aegisgate.git
-cd aegisgate
+git clone https://github.com/zayeralam/ciphragate.git
+cd ciphragate
 
 # 2. Run the security & integration test suite
 npm test
@@ -158,17 +158,17 @@ npm start
 ```
 
 Open **`http://127.0.0.1:8787`** and sign in with the bootstrap admin account:
-- **Email**: `admin@aegisgate.local`
-- **Password**: `AegisAdmin!2026` *(set `AEGIS_ADMIN_PASSWORD` in production)*
+- **Email**: `admin@ciphragate.local`
+- **Password**: `CiphraAdmin!2026` *(set `CIPHRA_ADMIN_PASSWORD` in production)*
 
 ---
 
 ## Polyglot Stack: Rust Scanner + Python Agent SDK
 
-AegisGate includes native, zero-dependency **Rust** and **Python** components alongside the TypeScript gateway:
+CiphraGate includes native, zero-dependency **Rust** and **Python** components alongside the TypeScript gateway:
 
 ### Rust High-Speed DLP & Injection CLI (`rust-scanner/`)
-Zero-dependency Rust crate (`aegis-scanner`) for CI/CD secret scanning, pre-commit hooks, and JSON inspection:
+Zero-dependency Rust crate (`ciphra-scanner`) for CI/CD secret scanning, pre-commit hooks, and JSON inspection:
 ```bash
 cd rust-scanner
 cargo test
@@ -176,15 +176,15 @@ echo "AWS AKIAIOSFODNN7EXAMPLE" | cargo run -- --stdin
 ```
 
 ### Python Agent SDK & `@guard_tool` (`python-sdk/`)
-Zero-dependency Python client (`AegisGateClient`) and local tool-call decorator (`@guard_tool`) for LangChain, CrewAI, and custom Python agents:
+Zero-dependency Python client (`CiphraGateClient`) and local tool-call decorator (`@guard_tool`) for LangChain, CrewAI, and custom Python agents:
 ```python
-from aegisgate import AegisGateClient, guard_tool
+from ciphragate import CiphraGateClient, guard_tool
 
 @guard_tool()
 def fetch_url(url: str) -> str:
     return url  # Automatically blocks SSRF (169.254.169.254, 127.0.0.1, private CIDRs)
 
-client = AegisGateClient("http://127.0.0.1:8787", "ag_live_YOUR_KEY")
+client = CiphraGateClient("http://127.0.0.1:8787", "cg_live_YOUR_KEY")
 resp = client.chat_completions("gpt-4o-mini", [{"role": "user", "content": "Hello"}])
 ```
 
@@ -200,17 +200,17 @@ python -m unittest discover -s tests -v
 
 | Variable | Default | Description |
 |---|---|---|
-| `AEGIS_PORT` | `8787` | HTTP server port |
-| `AEGIS_HOST` | `127.0.0.1` | Bind address |
-| `AEGIS_DB_PATH` | `./data/aegisgate.db` | SQLite database file path |
-| `AEGIS_ADMIN_PASSWORD` | `AegisAdmin!2026` | Initial bootstrap admin password |
-| `AEGIS_COOKIE_SECURE` | `false` | Set `true` behind HTTPS/TLS |
+| `CIPHRA_PORT` | `8787` | HTTP server port |
+| `CIPHRA_HOST` | `127.0.0.1` | Bind address |
+| `CIPHRA_DB_PATH` | `./data/ciphragate.db` | SQLite database file path |
+| `CIPHRA_ADMIN_PASSWORD` | `CiphraAdmin!2026` | Initial bootstrap admin password |
+| `CIPHRA_COOKIE_SECURE` | `false` | Set `true` behind HTTPS/TLS |
 
 ---
 
 ## Security, Founder & License
 
 - **Founder & Developer**: [Mohammed Zayer Alam](https://github.com/zayeralam) (Solo Founder & Developer)
-- **Live Interactive Site**: https://zayeralam.github.io/aegisgate/
+- **Live Interactive Site**: https://zayeralam.github.io/ciphragate/
 - **Vulnerability Disclosure**: See [SECURITY.md](./SECURITY.md)
 - **License**: [Apache-2.0](./LICENSE) © 2026 Mohammed Zayer Alam

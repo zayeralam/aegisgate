@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "aegis-scanner"
+name = "ciphra-scanner"
 version = "1.0.0"

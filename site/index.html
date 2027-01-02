@@ -3,26 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AegisGate — AI Agent Firewall, DLP &amp; Cryptographic Audit Gateway</title>
+  <title>CiphraGate — AI Agent Firewall, DLP &amp; Cryptographic Audit Gateway</title>
   <meta name="description" content="Open-source AI Agent Firewall, real-time PII/secret DLP, SSRF/SQLi tool-call policy enforcer, and SHA-256 tamper-evident audit gateway. Founded and developed by Mohammed Zayer Alam." />
   <meta name="author" content="Mohammed Zayer Alam" />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://zayeralam.github.io/aegisgate/" />
+  <link rel="canonical" href="https://zayeralam.github.io/ciphragate/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="AegisGate — AI Agent Firewall &amp; Cryptographic Audit Gateway" />
+  <meta property="og:title" content="CiphraGate — AI Agent Firewall &amp; Cryptographic Audit Gateway" />
   <meta property="og:description" content="Open-source AI Agent Firewall, real-time PII/secret DLP, SSRF/SQLi tool-call policy enforcer, and SHA-256 audit gateway by Mohammed Zayer Alam." />
-  <meta property="og:url" content="https://zayeralam.github.io/aegisgate/" />
+  <meta property="og:url" content="https://zayeralam.github.io/ciphragate/" />
   <meta name="twitter:card" content="summary_large_image" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "AegisGate",
+    "name": "CiphraGate",
     "applicationCategory": "SecurityApplication",
     "operatingSystem": "Linux, macOS, Windows",
-    "url": "https://zayeralam.github.io/aegisgate/",
-    "downloadUrl": "https://github.com/zayeralam/aegisgate/releases/tag/v1.0.0",
-    "codeRepository": "https://github.com/zayeralam/aegisgate",
+    "url": "https://zayeralam.github.io/ciphragate/",
+    "downloadUrl": "https://github.com/zayeralam/ciphragate/releases/tag/v1.0.0",
+    "codeRepository": "https://github.com/zayeralam/ciphragate",
     "license": "https://opensource.org/licenses/Apache-2.0",
     "description": "Enterprise AI Agent Firewall, real-time PII/Secret DLP, SSRF/SQLi tool-call policy enforcer, and tamper-evident SHA-256 audit gateway.",
     "author": {
@@ -49,14 +49,14 @@
             <path d="M9 12l2 2 4-4"/>
           </svg>
         </span>
-        <span>AegisGate</span>
+        <span>CiphraGate</span>
       </a>
       <nav class="nav-links">
         <a href="#demo">Live Demo</a>
         <a href="#architecture">Architecture</a>
         <a href="#stack">SDKs &amp; CLI</a>
-        <a href="https://github.com/zayeralam/aegisgate/releases/tag/v1.0.0" target="_blank" rel="noopener">v1.0.0</a>
-        <a class="btn btn-primary btn-sm" href="https://github.com/zayeralam/aegisgate" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/zayeralam/ciphragate/releases/tag/v1.0.0" target="_blank" rel="noopener">v1.0.0</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/zayeralam/ciphragate" target="_blank" rel="noopener">GitHub</a>
       </nav>
     </div>
   </header>
@@ -67,11 +67,11 @@
         <div class="eyebrow">Apache-2.0 · Zero Runtime Dependencies · Node 24 + Rust + Python</div>
         <h1>The firewall between your AI agents and production.</h1>
         <p class="lead">
-          AegisGate is an OpenAI-compatible security gateway that redacts PII and secrets, blocks prompt injections and SSRF/SQLi tool calls, and logs every decision to a tamper-evident SHA-256 hash chain.
+          CiphraGate is an OpenAI-compatible security gateway that redacts PII and secrets, blocks prompt injections and SSRF/SQLi tool calls, and logs every decision to a tamper-evident SHA-256 hash chain.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#demo">Try Live Firewall Demo</a>
-          <a class="btn btn-ghost" href="https://github.com/zayeralam/aegisgate/releases/tag/v1.0.0" target="_blank" rel="noopener">Download v1.0.0 Binaries</a>
+          <a class="btn btn-ghost" href="https://github.com/zayeralam/ciphragate/releases/tag/v1.0.0" target="_blank" rel="noopener">Download v1.0.0 Binaries</a>
         </div>
         <div class="stat-strip">
           <div><strong>0</strong><span>Runtime npm deps</span></div>
@@ -87,7 +87,7 @@
         <div class="section-head">
           <div>
             <h2>Interactive Firewall Sandbox</h2>
-            <p>Runs locally in your browser using the exact AegisGate DLP, injection, SSRF, and WebCrypto SHA-256 rules.</p>
+            <p>Runs locally in your browser using the exact CiphraGate DLP, injection, SSRF, and WebCrypto SHA-256 rules.</p>
           </div>
           <div class="preset-bar">
             <button type="button" class="chip preset-btn" data-preset="pii">PII + AWS Key</button>
@@ -167,8 +167,8 @@
         <div class="stack-grid">
           <div class="panel">
             <h3>Docker / Node.js 24 Gateway</h3>
-            <pre class="code-box">git clone https://github.com/zayeralam/aegisgate.git
-cd aegisgate
+            <pre class="code-box">git clone https://github.com/zayeralam/ciphragate.git
+cd ciphragate
 npm test
 npm start</pre>
           </div>
@@ -180,7 +180,7 @@ echo "AWS AKIAIOSFODNN7EXAMPLE" | cargo run -- --stdin</pre>
           </div>
           <div class="panel">
             <h3>Python Agent SDK</h3>
-            <pre class="code-box">from aegisgate import AegisGateClient, guard_tool
+            <pre class="code-box">from ciphragate import CiphraGateClient, guard_tool
 
 @guard_tool()
 def fetch_url(url: str) -&gt; str:
@@ -193,11 +193,11 @@ def fetch_url(url: str) -&gt; str:
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>AegisGate · Built by <a href="https://github.com/zayeralam" target="_blank" rel="noopener">Mohammed Zayer Alam</a> (Solo Founder &amp; Developer) · Apache-2.0</span>
+      <span>CiphraGate · Built by <a href="https://github.com/zayeralam" target="_blank" rel="noopener">Mohammed Zayer Alam</a> (Solo Founder &amp; Developer) · Apache-2.0</span>
       <div class="footer-links">
-        <a href="https://github.com/zayeralam/aegisgate" target="_blank" rel="noopener">Source</a>
-        <a href="https://github.com/zayeralam/aegisgate/releases/tag/v1.0.0" target="_blank" rel="noopener">Releases</a>
-        <a href="https://github.com/zayeralam/aegisgate/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+        <a href="https://github.com/zayeralam/ciphragate" target="_blank" rel="noopener">Source</a>
+        <a href="https://github.com/zayeralam/ciphragate/releases/tag/v1.0.0" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/zayeralam/ciphragate/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
       </div>
     </div>
   </footer>

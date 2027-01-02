@@ -91,12 +91,12 @@ test('End-to-end HTTP security: Auth, CSRF, Gateway DLP/Block, Headers, Traversa
     const loginRes = await fetch(`${base}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: seedInfo.adminEmail, password: process.env.AEGIS_ADMIN_PASSWORD ?? 'AegisAdmin!2026' }),
+      body: JSON.stringify({ email: seedInfo.adminEmail, password: process.env.CIPHRA_ADMIN_PASSWORD ?? 'CiphraAdmin!2026' }),
     });
     assert.equal(loginRes.status, 200);
     const setCookie = loginRes.headers.get('set-cookie') ?? '';
     const sessionCookie = setCookie.split(';')[0];
-    assert.ok(sessionCookie.startsWith('aegis_session='));
+    assert.ok(sessionCookie.startsWith('ciphra_session='));
     const { csrfToken, user } = (await loginRes.json()) as { csrfToken: string; user: { orgId: string } };
 
     // 4. CSRF protection enforced on PUT /api/policy
@@ -130,9 +130,9 @@ test('End-to-end HTTP security: Auth, CSRF, Gateway DLP/Block, Headers, Traversa
     assert.equal(gwRedact.status, 200);
     const gwBody = (await gwRedact.json()) as {
       choices: Array<{ message: { content: string } }>;
-      aegis_meta: { decision: string };
+      ciphra_meta: { decision: string };
     };
-    assert.equal(gwBody.aegis_meta.decision, 'redact');
+    assert.equal(gwBody.ciphra_meta.decision, 'redact');
     assert.ok(!gwBody.choices[0].message.content.includes('AKIAIOSFODNN7EXAMPLE'));
 
     // 6. Gateway blocks prompt injection
@@ -179,9 +179,9 @@ test('End-to-end HTTP security: Auth, CSRF, Gateway DLP/Block, Headers, Traversa
     assert.equal(regRes.status, 201);
     const regData = (await regRes.json()) as { org: { id: string; plan: string }; initialApiKey: string };
     assert.equal(regData.org.plan, 'starter');
-    assert.ok(regData.initialApiKey.startsWith('ag_live_'));
+    assert.ok(regData.initialApiKey.startsWith('cg_live_'));
 
-    const webhookSecret = 'whsec_test_aegis_12345';
+    const webhookSecret = 'whsec_test_ciphra_12345';
     process.env.STRIPE_WEBHOOK_SECRET = webhookSecret;
     try {
       const eventPayload = JSON.stringify({

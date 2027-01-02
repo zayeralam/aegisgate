@@ -1,5 +1,5 @@
 {
-  "name": "aegisgate",
+  "name": "ciphragate",
   "version": "1.0.0",
   "description": "Enterprise AI Agent Firewall, PII/Secret DLP, Tool-Call Policy Enforcer, and Tamper-Evident Audit Gateway",
   "author": "Mohammed Zayer Alam <zayeralam09@gmail.com>",

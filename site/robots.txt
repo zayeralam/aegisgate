@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://zayeralam.github.io/aegisgate/sitemap.xml
+Sitemap: https://zayeralam.github.io/ciphragate/sitemap.xml

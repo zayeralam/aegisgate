@@ -20,7 +20,7 @@ const MIME_TYPES: Record<string, string> = {
 
 export function seedDefaultTenant(db: DatabaseSync): { adminEmail: string; demoApiKey: string | null } {
   const existingOrg = db.prepare('SELECT id FROM orgs LIMIT 1').get() as { id: string } | undefined;
-  const adminEmail = 'admin@aegisgate.local';
+  const adminEmail = 'admin@ciphragate.local';
 
   if (existingOrg) {
     return { adminEmail, demoApiKey: null };
@@ -39,7 +39,7 @@ export function seedDefaultTenant(db: DatabaseSync): { adminEmail: string; demoA
     now
   );
 
-  const defaultPass = process.env.AEGIS_ADMIN_PASSWORD ?? 'AegisAdmin!2026';
+  const defaultPass = process.env.CIPHRA_ADMIN_PASSWORD ?? 'CiphraAdmin!2026';
   const { hash, salt } = hashPassword(defaultPass);
 
   db.prepare(
@@ -58,7 +58,7 @@ export function seedDefaultTenant(db: DatabaseSync): { adminEmail: string; demoA
     now
   );
 
-  const demoApiKey = `ag_live_${crypto.randomBytes(24).toString('hex')}`;
+  const demoApiKey = `cg_live_${crypto.randomBytes(24).toString('hex')}`;
   db.prepare(
     `INSERT INTO api_keys (id, org_id, name, key_prefix, key_hash, scopes, rpm_limit, daily_token_limit, created_by, created_at)
      VALUES (?, ?, ?, ?, ?, 'gateway:invoke', 60, 250000, ?, ?)`
@@ -149,7 +149,7 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
   const { server, db, config, seedInfo } = createAppServer();
   server.listen(config.port, config.host, () => {
-    console.log(`AegisGate running at http://${config.host}:${config.port}`);
+    console.log(`CiphraGate running at http://${config.host}:${config.port}`);
     console.log(`Admin login: ${seedInfo.adminEmail}`);
     if (seedInfo.demoApiKey) {
       console.log(`Initial Gateway API Key (save this): ${seedInfo.demoApiKey}`);

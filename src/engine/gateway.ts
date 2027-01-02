@@ -37,7 +37,7 @@ export interface GatewayInspectionResult {
       finish_reason: string;
     }>;
     usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
-    aegis_meta: {
+    ciphra_meta: {
       decision: string;
       risk_score: number;
       redacted_items: number;
@@ -154,7 +154,7 @@ export async function inspectAndExecuteGateway(
 
   // Execute against SSRF-validated external upstream or built-in deterministic sandbox
   let assistantContent = '';
-  let upstreamLabel = 'aegis-local-sandbox';
+  let upstreamLabel = 'ciphra-local-sandbox';
 
   if (policy.upstream_url && policy.upstream_url.trim().length > 0) {
     const ssrfErr = isUnsafeSsrfUrl(policy.upstream_url);
@@ -179,7 +179,7 @@ export async function inspectAndExecuteGateway(
     const lastUser = [...sanitizedMessages].reverse().find((m) => m.role === 'user')?.content ?? '';
     const redactedCount = dlpFindings.reduce((sum, f) => sum + f.count, 0);
     assistantContent =
-      `[AegisGate Verified Response | Model: ${payload.model}]\n` +
+      `[CiphraGate Verified Response | Model: ${payload.model}]\n` +
       `Processed sanitized prompt safely (${redactedCount} sensitive item(s) redacted before inference).\n` +
       `Echo of sanitized input: "${lastUser.slice(0, 240)}"`;
   }
@@ -213,7 +213,7 @@ export async function inspectAndExecuteGateway(
         completion_tokens: completionTokens,
         total_tokens: promptTokens + completionTokens,
       },
-      aegis_meta: {
+      ciphra_meta: {
         decision,
         risk_score: riskScore,
         redacted_items: dlpFindings.reduce((sum, f) => sum + f.count, 0),

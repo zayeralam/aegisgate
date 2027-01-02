@@ -143,7 +143,7 @@ export function createSession(
 
 export function authenticateSession(db: DatabaseSync, req: IncomingMessage): AuthenticatedUser | null {
   const cookies = parseCookies(req);
-  const rawToken = cookies.aegis_session;
+  const rawToken = cookies.ciphra_session;
   if (!rawToken) return null;
 
   const tokenHash = sha256Hex(rawToken);

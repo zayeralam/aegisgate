@@ -1,14 +1,14 @@
 [package]
-name = "aegis-scanner"
+name = "ciphra-scanner"
 version = "1.0.0"
 edition = "2024"
-description = "Zero-dependency Rust DLP, secret scanner, and prompt-injection risk engine for AegisGate"
+description = "Zero-dependency Rust DLP, secret scanner, and prompt-injection risk engine for CiphraGate"
 license = "Apache-2.0"
 
 [lib]
-name = "aegis_scanner"
+name = "ciphra_scanner"
 path = "src/lib.rs"
 
 [[bin]]
-name = "aegis-scan"
+name = "ciphra-scan"
 path = "src/main.rs"

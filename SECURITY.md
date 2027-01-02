@@ -1,7 +1,7 @@
 # Security Policy
 
 ## Reporting a Vulnerability
-If you discover a security vulnerability in **AegisGate**, please do **not** open a public GitHub issue.
+If you discover a security vulnerability in **CiphraGate**, please do **not** open a public GitHub issue.
 
 Instead, report it privately via GitHub Security Advisories (`Security` tab -> `Report a vulnerability`) or email `zayeralam09@gmail.com` with:
 - A description of the vulnerability and potential impact

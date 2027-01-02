@@ -6,12 +6,12 @@ import urllib.request
 from typing import Any
 
 
-class AegisGatewayError(RuntimeError):
-    """Base error for AegisGate API failures."""
+class CiphraGatewayError(RuntimeError):
+    """Base error for CiphraGate API failures."""
 
 
-class AegisPolicyViolationError(AegisGatewayError):
-    """Raised when AegisGate blocks a request (HTTP 403)."""
+class CiphraPolicyViolationError(CiphraGatewayError):
+    """Raised when CiphraGate blocks a request (HTTP 403)."""
 
     def __init__(self, message: str, risk_score: int = 0, audit_id: str | None = None) -> None:
         super().__init__(message)
@@ -19,12 +19,12 @@ class AegisPolicyViolationError(AegisGatewayError):
         self.audit_id = audit_id
 
 
-class AegisRateLimitError(AegisGatewayError):
-    """Raised when AegisGate rate or token budget is exceeded (HTTP 429)."""
+class CiphraRateLimitError(CiphraGatewayError):
+    """Raised when CiphraGate rate or token budget is exceeded (HTTP 429)."""
 
 
-class AegisGateClient:
-    """Zero-dependency Python client for the AegisGate OpenAI-compatible AI Gateway."""
+class CiphraGateClient:
+    """Zero-dependency Python client for the CiphraGate OpenAI-compatible AI Gateway."""
 
     def __init__(self, base_url: str, api_key: str, timeout: float = 15.0) -> None:
         self.base_url = base_url.rstrip("/")
@@ -68,11 +68,11 @@ class AegisGateClient:
 
             msg = str(err_obj.get("message", f"HTTP {err.code}"))
             if err.code == 403:
-                raise AegisPolicyViolationError(
+                raise CiphraPolicyViolationError(
                     msg,
                     risk_score=int(err_obj.get("risk_score", 0)),
                     audit_id=err_obj.get("audit_id"),
                 ) from err
             if err.code == 429:
-                raise AegisRateLimitError(msg) from err
-            raise AegisGatewayError(f"HTTP {err.code}: {msg}") from err
+                raise CiphraRateLimitError(msg) from err
+            raise CiphraGatewayError(f"HTTP {err.code}: {msg}") from err

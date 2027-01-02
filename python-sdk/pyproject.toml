@@ -3,13 +3,13 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "aegisgate-sdk"
+name = "ciphragate-sdk"
 version = "1.0.0"
-description = "Zero-dependency Python Agent SDK and tool-call guardrails for AegisGate"
+description = "Zero-dependency Python Agent SDK and tool-call guardrails for CiphraGate"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
 dependencies = []
 
 [tool.setuptools.packages.find]
-include = ["aegisgate*"]
+include = ["ciphragate*"]
