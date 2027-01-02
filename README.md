@@ -14,9 +14,17 @@ Drop-in OpenAI-compatible proxy that stops PII/secret leaks, prompt injections, 
 ![Zero Dependencies](https://img.shields.io/badge/Runtime_Dependencies-0-brightgreen)
 ![SQLite WAL](https://img.shields.io/badge/Audit_Store-SQLite_WAL_%2B_SHA256-0f172a)
 
-[Quick Start](#quick-start) · [Architecture](#architecture) · [Threat Matrix](#threat-coverage-matrix) · [API Examples](#request--response-examples) · [Security Model](#zero-trust-security-model)
+[Launch Film (30s)](#30-second-launch-film-269) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Threat Matrix](#threat-coverage-matrix) · [API Examples](#request--response-examples) · [Security Model](#zero-trust-security-model)
 
 </div>
+
+---
+
+## 30-Second Launch Film (26:9)
+
+> **Watch Live (2080×720 · 60fps)**: [https://zayeralam.github.io/ciphragate/launch-film.html](https://zayeralam.github.io/ciphragate/launch-film.html)
+>
+> Includes a 1-click **Export 30s 26:9 Video (`.webm`)** button to download `ciphragate-launch-26x9.webm` directly from your browser.
 
 ---
 
