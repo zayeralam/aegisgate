@@ -1,0 +1,21 @@
+{
+  "measured_at": "2027-01-02T12:30:00Z",
+  "github": {
+    "stars": 0,
+    "forks": 0,
+    "watchers": 0,
+    "open_issues": 0,
+    "views_14d_total": 59,
+    "views_14d_unique": 3,
+    "clones_14d_total": 121,
+    "clones_14d_unique": 47
+  },
+  "funnel": {
+    "qualified_leads": 10,
+    "outreach_sent": 0,
+    "responses_received": 0,
+    "evaluations_active": 0,
+    "design_partners": 0,
+    "paying_customers": 0
+  }
+}
